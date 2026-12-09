@@ -14,10 +14,10 @@ Aperture se connecte à votre serveur Jellyfin pour vous permettre d’explorer 
 
 Son interface met les affiches et votre bibliothèque au premier plan, avec une navigation familière et de l’espace pour chaque titre.
 
-- **Trouvez votre prochain programme.** Parcourez les films et séries, choisissez un genre ou recherchez un titre
-- **Reprenez votre séance.** Retrouvez vos films et épisodes en cours dans Reprendre, avec une progression enregistrée sur Jellyfin
-- **Gardez vos favoris à portée de main.** Retrouvez vos films et séries préférés au même endroit, avec des favoris synchronisés avec votre compte Jellyfin
-- **Explorez une série entière.** Choisissez une saison, parcourez ses épisodes et lancez la lecture
+- **Trouvez votre prochain programme.** Parcourez les films et séries, choisissez un genre ou recherchez un titre.
+- **Reprenez votre séance.** Retrouvez vos films et épisodes en cours dans Reprendre, avec une progression enregistrée sur Jellyfin.
+- **Gardez vos favoris à portée de main.** Retrouvez vos films et séries préférés au même endroit, avec des favoris synchronisés avec votre compte Jellyfin.
+- **Explorez une série entière.** Choisissez une saison, parcourez ses épisodes et lancez la lecture.
 
 ![Page d'accueil d'Aperture](docs/images/accueil.png)
 
