@@ -75,4 +75,12 @@ Aperture est un projet indépendant, non affilié à Apple ou à Jellyfin et non
 
 Merci à **Streamyfin et ses contributeurs**, **MPVKit**, **mpv**, **FFmpeg**, ainsi qu’aux **auteurs des polices Noto et à Adobe** pour les composants utilisés par Aperture. Les crédits complets et les licences tierces applicables figurent dans les [mentions tierces](THIRD_PARTY_NOTICES.md).
 
-Les composants tiers conservent leurs propres licences.
+## Licence
+
+Le code source original d’Aperture est distribué sous la **licence GNU General Public License, version 3 uniquement (GPL-3.0-only)**. Le texte complet est disponible dans le fichier [LICENSE](LICENSE).
+
+Copyright © 2026 Potaaaaaaaaaaaato.
+
+Vous pouvez utiliser, étudier, modifier et redistribuer ce code dans les conditions de la GPL-3.0. Si vous distribuez une version modifiée, les obligations de la GPL concernant la licence, les mentions et la fourniture du code source correspondant s’appliquent. Le logiciel est fourni sans garantie.
+
+Les composants tiers conservent leurs licences, leurs droits d’auteur et leurs crédits, détaillés dans les [mentions tierces](THIRD_PARTY_NOTICES.md). Cette licence ne s’attribue pas les droits sur les marques, affiches ou images de films visibles dans les captures.
