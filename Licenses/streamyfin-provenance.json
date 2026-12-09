@@ -1,0 +1,38 @@
+[
+  {
+    "file": "PlayerEngineProtocols.swift",
+    "upstreamSHA256": "9144a65ec7867664f2d78ebc49cc82e4b1572741376bcf63f2b2c9f263c77ca4"
+  },
+  {
+    "file": "PlayerEngine.swift",
+    "upstreamSHA256": "52557f430141aedeb892f1ae504745523952d6aeb76b3916254963dffecfb4a3"
+  },
+  {
+    "file": "MPVLayerRenderer.swift",
+    "upstreamSHA256": "e3f089dd5ab7806f8085fe187e5ecbf9485cecfd3d035d3a7a892c79e02c83b7"
+  },
+  {
+    "file": "PlayerAudioSession.swift",
+    "upstreamSHA256": "ceab82bd6e2636fc689dc127eda0c3317ae3d6bfc4e58bbe9b0125f264fabeab"
+  },
+  {
+    "file": "MPVNowPlayingManager.swift",
+    "upstreamSHA256": "f15fec05403412f7aa255bd7038a1b06d95bd62f9a1b12b69f224e62051e7746"
+  },
+  {
+    "file": "PiPController.swift",
+    "upstreamSHA256": "b0d59c5532d9d77a5b56913a06f8bbd69f12a9d1e180723a81e7b47eeb911aa9"
+  },
+  {
+    "file": "SubtitleLayout.swift",
+    "upstreamSHA256": "8c42c637f65bbb464f1b7b9224916690c4129de1fc4e5fd9c279a13d65142b59"
+  },
+  {
+    "file": "DeinterlaceLog.swift",
+    "upstreamSHA256": "359f31d7ff8261c5634a550072a6f11c8be51a7dc7afaac5c48191014209c3a0"
+  },
+  {
+    "file": "PlayerPreset.swift",
+    "upstreamSHA256": "c2d17cb99da05c0a2c0929b6191bf14d03d86e173a5de065f469830580b0354e"
+  }
+]

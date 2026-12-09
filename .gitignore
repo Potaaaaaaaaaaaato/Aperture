@@ -1,0 +1,46 @@
+# Xcode / Swift build products
+.build/
+build/
+DerivedData/
+.swiftpm/
+*.xcresult
+*.xcarchive
+*.dSYM/
+*.ipa
+*.app/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+# Downloaded dependencies
+Vendor/
+Pods/
+Carthage/Build/
+# Credentials and signing
+.env
+.env.*
+*.p12
+*.pfx
+*.cer
+*.crt
+*.der
+*.p8
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+# Local material
+.DS_Store
+*.log
+*.tmp
+*.mp4
+*.mov
+*.mkv
+AGENTS.md
+.agents/
+.codex/
+Backups/
+AUDIT.md
+TRANSMISSION*.md
+Icones-Aperture-*/
+Icones-Aperture-*.zip

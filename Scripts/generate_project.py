@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Generate the local Xcode project using only Python's standard library."""
+from pathlib import Path
+import hashlib
+import json
+
+ROOT = Path(__file__).resolve().parents[1]
+def uid(value):
+    return hashlib.sha256(value.encode()).hexdigest()[:24].upper()
+def quote(value):
+    return json.dumps(str(value))
+
+objects = {}
+def add(key, body):
+    objects[uid(key)] = body
+    return uid(key)
+
+source_refs, source_builds, resource_refs, resource_builds = [], [], [], []
+for path in sorted((ROOT / 'Sources').rglob('*')):
+    if not path.is_file():
+        continue
+    relative = str(path.relative_to(ROOT))
+    if path.suffix == '.swift':
+        ref = add(relative, f'isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {quote(relative)}; sourceTree = SOURCE_ROOT;')
+        build = add('build:' + relative, f'isa = PBXBuildFile; fileRef = {ref};')
+        source_refs.append(ref); source_builds.append(build)
+    elif 'Resources' in path.parts:
+        ref = add(relative, f'isa = PBXFileReference; path = {quote(relative)}; sourceTree = SOURCE_ROOT;')
+        build = add('build:' + relative, f'isa = PBXBuildFile; fileRef = {ref};')
+        resource_refs.append(ref); resource_builds.append(build)
+
+catalog = 'Aperture-Icons.xcassets'
+ref = add(catalog, f'isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = {quote(catalog)}; sourceTree = SOURCE_ROOT;')
+build = add('build:' + catalog, f'isa = PBXBuildFile; fileRef = {ref};')
+resource_refs.append(ref); resource_builds.append(build)
+
+framework_builds, framework_refs = [], []
+frameworks = ['AVFoundation', 'AVKit', 'AudioToolbox', 'CoreAudio', 'CoreVideo', 'CoreMedia', 'CoreFoundation', 'CoreGraphics', 'CoreText', 'Metal', 'QuartzCore', 'MediaPlayer', 'Security', 'SystemConfiguration']
+paths = [('Vendor/MPVKit.xcframework', 'SOURCE_ROOT', 'wrapper.xcframework')]
+paths += [(f'System/Library/Frameworks/{x}.framework', 'SDKROOT', 'wrapper.framework') for x in frameworks]
+paths += [(f'usr/lib/lib{x}.tbd', 'SDKROOT', 'sourcecode.text-based-dylib-definition') for x in ['bz2', 'iconv', 'expat', 'resolv', 'xml2', 'z', 'c++']]
+for path, tree, kind in paths:
+    ref = add(path, f'isa = PBXFileReference; lastKnownFileType = {quote(kind)}; path = {quote(path)}; sourceTree = {tree};')
+    build = add('build:' + path, f'isa = PBXBuildFile; fileRef = {ref};')
+    framework_refs.append(ref); framework_builds.append(build)
+
+def listing(ids):
+    return '(' + ','.join(ids) + (',' if ids else '') + ')'
+
+product = add('product', 'isa = PBXFileReference; explicitFileType = wrapper.application; path = Aperture.app; sourceTree = BUILT_PRODUCTS_DIR;')
+sources = add('sources', f'isa = PBXGroup; name = Sources; children = {listing(source_refs)}; sourceTree = "<group>";')
+resources = add('resources', f'isa = PBXGroup; name = Resources; children = {listing(resource_refs)}; sourceTree = "<group>";')
+fwgroup = add('frameworks', f'isa = PBXGroup; name = Frameworks; children = {listing(framework_refs)}; sourceTree = "<group>";')
+products = add('products', f'isa = PBXGroup; name = Products; children = ({product},); sourceTree = "<group>";')
+main = add('main', f'isa = PBXGroup; children = ({sources},{resources},{fwgroup},{products},); sourceTree = "<group>";')
+source_phase = add('source_phase', f'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = {listing(source_builds)}; runOnlyForDeploymentPostprocessing = 0;')
+resource_phase = add('resource_phase', f'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = {listing(resource_builds)}; runOnlyForDeploymentPostprocessing = 0;')
+framework_phase = add('framework_phase', f'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = {listing(framework_builds)}; runOnlyForDeploymentPostprocessing = 0;')
+
+def configs(prefix, target=False):
+    result = []
+    for mode in ['Debug', 'Release']:
+        settings = {
+            'SDKROOT': 'appletvos', 'TVOS_DEPLOYMENT_TARGET': '26.0', 'SWIFT_VERSION': '5.0',
+            'CLANG_ENABLE_MODULES': 'YES', 'CLANG_ENABLE_OBJC_ARC': 'YES',
+            'SWIFT_OPTIMIZATION_LEVEL': '-Onone' if mode == 'Debug' else '-O',
+            'DEBUG_INFORMATION_FORMAT': 'dwarf' if mode == 'Debug' else 'dwarf-with-dsym',
+            'ENABLE_TESTABILITY': 'YES' if mode == 'Debug' else 'NO',
+        }
+        if target:
+            settings.update({
+                'PRODUCT_NAME': 'Aperture', 'PRODUCT_BUNDLE_IDENTIFIER': 'local.aperture.tv',
+                'ASSETCATALOG_COMPILER_APPICON_NAME': 'Aperture',
+                'TARGETED_DEVICE_FAMILY': '3', 'SUPPORTED_PLATFORMS': 'appletvos appletvsimulator',
+                'INFOPLIST_FILE': 'Configuration/Info.plist', 'GENERATE_INFOPLIST_FILE': 'NO',
+                'CODE_SIGN_STYLE': 'Automatic', 'SWIFT_EMIT_LOC_STRINGS': 'YES',
+                'CODE_SIGN_ENTITLEMENTS': 'Configuration/Aperture.entitlements',
+                'LD_RUNPATH_SEARCH_PATHS': '$(inherited) @executable_path/Frameworks',
+                'OTHER_LDFLAGS': '$(inherited) -ObjC', 'SWIFT_ACTIVE_COMPILATION_CONDITIONS': 'DEBUG' if mode == 'Debug' else '',
+            })
+        text = ' '.join(f'{key} = {quote(value)};' for key, value in settings.items())
+        result.append(add(prefix + mode, f'isa = XCBuildConfiguration; name = {mode}; buildSettings = {{ {text} }};'))
+    return add(prefix + 'configs', f'isa = XCConfigurationList; buildConfigurations = {listing(result)}; defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
+
+target_configs = configs('target:', True)
+project_configs = configs('project:')
+target = add('target', f'isa = PBXNativeTarget; name = Aperture; productName = Aperture; productReference = {product}; productType = "com.apple.product-type.application"; buildConfigurationList = {target_configs}; buildPhases = ({source_phase},{framework_phase},{resource_phase},); buildRules = (); dependencies = ();')
+project = add('project', f'isa = PBXProject; attributes = {{ LastUpgradeCheck = 2720; }}; buildConfigurationList = {project_configs}; compatibilityVersion = "Xcode 14.0"; developmentRegion = fr; knownRegions = (fr,en,Base,); mainGroup = {main}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; targets = ({target},);')
+directory = ROOT / 'Aperture.xcodeproj'
+directory.mkdir(exist_ok=True)
+contents = '\n'.join(f'{key} = {{ {body} }};' for key, body in sorted(objects.items()))
+(directory / 'project.pbxproj').write_text('// !$*UTF8*$!\n{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {\n' + contents + '\n}; rootObject = ' + project + '; }\n')
+schemes = directory / 'xcshareddata/xcschemes'
+schemes.mkdir(parents=True, exist_ok=True)
+reference = f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{target}" BuildableName="Aperture.app" BlueprintName="Aperture" ReferencedContainer="container:Aperture.xcodeproj"/>'
+(schemes / 'Aperture.xcscheme').write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="2720" version="1.3">
+ <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES"><BuildActionEntries><BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">{reference}</BuildActionEntry></BuildActionEntries></BuildAction>
+ <TestAction buildConfiguration="Debug" shouldUseLaunchSchemeArgsEnv="YES"/>
+ <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" allowLocationSimulation="NO"><BuildableProductRunnable runnableDebuggingMode="0">{reference}</BuildableProductRunnable></LaunchAction>
+ <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES"><BuildableProductRunnable runnableDebuggingMode="0">{reference}</BuildableProductRunnable></ProfileAction>
+ <AnalyzeAction buildConfiguration="Debug"/>
+ <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+</Scheme>
+''')
+print(f'Generated {directory.name}: {len(source_builds)} Swift files, {len(resource_builds)} resources.')
