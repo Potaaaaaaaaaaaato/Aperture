@@ -1,0 +1,46 @@
+# Compiler Aperture
+
+[Présentation d’Aperture](../README.md)
+
+### Architecture et performances
+
+`Sources/Aperture` contient l’application SwiftUI, les modèles d’interface, le système graphique, le trousseau, le cache d’images et l’hôte du lecteur. `Sources/ApertureCore` contient les modèles Jellyfin typés, le client URLSession/async-await, la pagination, les préférences et politiques de lecture. `Playback/MPV` adapte les fichiers natifs de Streamyfin sans React Native, Expo ni moteur JavaScript. UIKit/AVFoundation assurent le rendu et l’intégration système. `Tests/ApertureCoreTests` vérifie le cœur avec des données simulées, sans serveur personnel.
+
+Le cache mémoire des illustrations est borné et les miniatures sont décodées hors du thread principal. Les catalogues sont paginés et les tâches inutiles annulées. Les mises à jour après lecture sont événementielles, sans interrogation périodique de l’accueil. Aucun benchmark ni engagement universel de performances n’est annoncé.
+
+### Prérequis et dépendances
+
+- Mac avec Xcode et SDK tvOS. Xcode **27.2 (27B52)** est l’outil utilisé pour cette préparation ; les versions antérieures n’ont pas été vérifiées. Python 3 est nécessaire aux scripts. Le manifeste Swift demande les outils Swift 5.9 minimum.
+- Simulateur tvOS, ou Apple TV respectant la cible minimale avec votre propre configuration de signature Apple.
+- Serveur Jellyfin accessible et compte autorisé à lire les médias. Adresse et identifiants sont saisis à l’exécution ; aucun n’est inclus.
+- Accès Internet pour récupérer MPVKit **0.41.0-av5**, qui regroupe libmpv, FFmpeg et leurs bibliothèques. Quatre polices Noto intégrées servent aux sous-titres. Aucun CocoaPods, npm ou dossier local Streamyfin n’est nécessaire.
+
+### Compilation et installation
+
+Depuis la racine du dépôt, exécuter `bash Scripts/prepare_mpv.sh`, puis `open Aperture.xcodeproj`. Le script récupère la version figée et vérifie son SHA-256 ; tant que le problème de redistribution subsiste, cet usage reste réservé à la vérification locale.
+
+Choisir le schéma partagé **Aperture**, un simulateur Apple TV installé, puis Run. Pour votre Apple TV, sélectionner votre Development Team et un identifiant de bundle unique dans Signing & Capabilities, jumeler l’appareil avec Xcode, le sélectionner puis Run. La signature utilise les substitutions Xcode ; aucun identifiant d’équipe personnel, certificat ou profil n’est fourni. Ne pas versionner vos réglages de signature ou d’utilisateur.
+
+Depuis la racine du dépôt, ces commandes compilent en Debug simulateur et Release appareil sans signature, puis exécutent les tests Swift :
+
+```sh
+xcodebuild -project Aperture.xcodeproj -scheme Aperture \
+  -configuration Debug -sdk appletvsimulator \
+  -destination 'generic/platform=tvOS Simulator' \
+  -derivedDataPath .build/simulator CODE_SIGNING_ALLOWED=NO build
+
+xcodebuild -project Aperture.xcodeproj -scheme Aperture \
+  -configuration Release -sdk appletvos \
+  -destination 'generic/platform=tvOS' \
+  -derivedDataPath .build/device CODE_SIGNING_ALLOWED=NO build
+
+swift test --scratch-path .build/core
+```
+
+Ces compilations n’installent pas l’application et ne valident pas le trousseau. L’exécution sur simulateur nécessite une signature adaptée. Après ajout de sources ou ressources, régénérer le projet avec `python3 Scripts/generate_project.py` et réappliquer au besoin vos réglages privés de signature.
+
+Les vidéos de test sont volontairement exclues. L’entrée existante « Découvrir le lecteur » attend un `sample.mp4` local et ne peut pas lire de vidéo dans cette préparation. La lecture Jellyfin n’utilise pas cet échantillon. L’échantillon est une ressource locale de développement facultative ; le dépôt source ne fournit pas de média de démonstration. Des captures peuvent illustrer le README indépendamment de cette démonstration locale.
+
+### Dépendances tierces et redistribution
+
+Le dépôt source ne contient aucun binaire MPVKit ou d’application. L’artefact MPVKit figé porte la mention `nonfree and unredistributable` ; ne pas le redistribuer, ni une application liée, avant résolution de ce point. L’hébergement des sources est distinct de la distribution d’un binaire. Voir les [mentions tierces](../THIRD_PARTY_NOTICES.md) et l’[inventaire des dépendances](../DEPENDENCIES.md).
