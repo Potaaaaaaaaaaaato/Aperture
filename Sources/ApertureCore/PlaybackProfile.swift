@@ -28,8 +28,9 @@ public enum PlaybackProfile {
                 "BreakOnNonKeyFrames": true
             ]],
             "SubtitleProfiles": [
-                ["Format": "srt", "Method": "Embed"], ["Format": "ass", "Method": "Embed"],
-                ["Format": "ssa", "Method": "Embed"], ["Format": "subrip", "Method": "Embed"],
+                ["Format": "srt", "Method": "External"], ["Format": "ass", "Method": "External"],
+                ["Format": "ssa", "Method": "External"], ["Format": "subrip", "Method": "External"],
+                ["Format": "vtt", "Method": "External"],
                 ["Format": "pgssub", "Method": "Encode"], ["Format": "dvdsub", "Method": "Encode"]
             ]
         ]

@@ -136,9 +136,9 @@ public actor JellyfinClient {
         return data
     }
 
-    public func prepare(_ item: MediaItem, startSeconds: Double, preferences: PlaybackPreferences = PlaybackPreferences()) async throws -> PreparedPlayback {
+    public func prepare(_ item: MediaItem, startSeconds: Double, preferences: PlaybackPreferences = PlaybackPreferences(), mediaSourceID: String? = nil, audioStreamIndex: Int? = nil, subtitleStreamIndex: Int? = nil) async throws -> PreparedPlayback {
         var resolvedPreferences = preferences
-        if preferences.subtitleLanguage.isEmpty && [.forced, .on].contains(preferences.subtitleMode) {
+        if subtitleStreamIndex == nil && preferences.subtitleLanguage.isEmpty && [.forced, .on].contains(preferences.subtitleMode) {
             // Reading account preferences never writes to the server; optional metadata can fail safely.
             if let user: JellyfinUser = try? await get("Users/Me"),
                let language = user.Configuration?.SubtitleLanguagePreference, !language.isEmpty {
@@ -149,29 +149,34 @@ public actor JellyfinClient {
             "StartTimeTicks": MediaTime.ticks(seconds: startSeconds), "IsPlayback": true,
             "MaxStreamingBitrate": preferences.quality.bitrate, "MaxWidth": 1920, "MaxHeight": 1080,
             "EnableDirectPlay": true, "EnableDirectStream": true, "EnableTranscoding": true]
+        if let mediaSourceID { body["MediaSourceId"] = mediaSourceID }
         var data = try await send("Items/\(item.Id)/PlaybackInfo", body: body)
         var result = try JSONDecoder().decode(PlaybackInfo.self, from: data)
+        func selectedSource(_ info: PlaybackInfo) -> MediaSource? {
+            if let mediaSourceID { return info.MediaSources?.first { $0.Id == mediaSourceID } }
+            return info.MediaSources?.first
+        }
         var audioIndex: Int?
         var subtitleIndex: Int?
-        if let source = result.MediaSources?.first {
-            audioIndex = preferences.audioIndex(in: source)
-            subtitleIndex = resolvedPreferences.subtitleIndex(in: source)
-            if !preferences.audioLanguage.isEmpty || preferences.subtitleMode != .server {
+        if let source = selectedSource(result) {
+            audioIndex = audioStreamIndex ?? preferences.audioIndex(in: source)
+            subtitleIndex = subtitleStreamIndex ?? resolvedPreferences.subtitleIndex(in: source)
+            if audioStreamIndex != nil || subtitleStreamIndex != nil || !preferences.audioLanguage.isEmpty || preferences.subtitleMode != .server {
                 body["MediaSourceId"] = source.Id
                 body["AudioStreamIndex"] = audioIndex
-                if preferences.subtitleMode != .server {
+                if subtitleStreamIndex != nil || preferences.subtitleMode != .server {
                     body["SubtitleStreamIndex"] = subtitleIndex
                 }
                 // Negotiate before opening the stream: a transcode may contain only one audio track.
                 data = try await send("Items/\(item.Id)/PlaybackInfo", body: body)
                 result = try JSONDecoder().decode(PlaybackInfo.self, from: data)
-                if preferences.audioLanguage.isEmpty { audioIndex = result.MediaSources?.first?.DefaultAudioStreamIndex }
-                if preferences.subtitleMode == .server {
-                    subtitleIndex = result.MediaSources?.first?.DefaultSubtitleStreamIndex ?? -1
+                if audioStreamIndex == nil && preferences.audioLanguage.isEmpty { audioIndex = selectedSource(result)?.DefaultAudioStreamIndex }
+                if subtitleStreamIndex == nil && preferences.subtitleMode == .server {
+                    subtitleIndex = selectedSource(result)?.DefaultSubtitleStreamIndex ?? -1
                 }
             }
         }
-        guard let source = result.MediaSources?.first, let sourceID = source.Id,
+        guard let source = selectedSource(result), let sourceID = source.Id,
               let sessionID = result.PlaySessionId else { throw ApertureError.incompatibleMedia }
         let url: URL
         let method: String
@@ -187,13 +192,14 @@ public actor JellyfinClient {
         var headers = (source.RequiredHttpHeaders ?? [:]).filter { !authenticationHeaders.contains($0.key.lowercased()) }
         headers["Authorization"] = JellyfinAuthorization.mediaHeader(token: session.token)
         var playback = PreparedPlayback(url: url, headers: headers, item: item, mediaSourceID: sourceID, playSessionID: sessionID, method: method)
+        playback.mediaStreams = source.MediaStreams ?? []
         playback.audioStreamIndex = audioIndex
         playback.subtitleStreamIndex = subtitleIndex
         playback.subtitleIsBurnedIn = method != "DirectPlay" && source.MediaStreams?.contains(where: {
             $0.Type == "Subtitle" && $0.Index == subtitleIndex && $0.DeliveryMethod == "Encode"
         }) == true
         playback.externalSubtitles = (source.MediaStreams ?? []).compactMap { stream in
-            guard stream.Type == "Subtitle", stream.IsExternal == true,
+            guard stream.Type == "Subtitle", (stream.IsExternal == true || stream.DeliveryMethod == "External"),
                   let index = stream.Index else { return nil }
             // Text sidecars can be downloaded independently, without a new video transcode.
             let extensions = ["srt": "srt", "subrip": "srt", "ass": "ass", "ssa": "ssa", "vtt": "vtt", "webvtt": "vtt"]

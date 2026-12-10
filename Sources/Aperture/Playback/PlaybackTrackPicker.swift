@@ -10,7 +10,18 @@ struct PlaybackTrackPicker: View {
             Text(kind == .audio ? "Langue audio" : "Sous-titres")
                 .font(.title2.bold()).padding(.top, 30)
             List {
-                if kind == .audio {
+                if !model.sourceTracks.isEmpty {
+                    if kind == .subtitles {
+                        row("Désactivés", selected: model.selectedSubtitleIndex == -1) {
+                            model.disableSourceSubtitles()
+                        }
+                    }
+                    ForEach(model.sourceTracks.filter { $0.Type == (kind == .audio ? "Audio" : "Subtitle") && $0.Index != nil }) { track in
+                        row(track.label, detail: model.loadingSubtitle == track.Index ? "Chargement…" : "", selected: track.Index == (kind == .audio ? model.selectedAudioIndex : model.selectedSubtitleIndex)) {
+                            model.selectSourceTrack(track)
+                        }
+                    }
+                } else if kind == .audio {
                     if model.audioTracks.isEmpty {
                         Text("Aucune piste audio disponible.").foregroundStyle(.secondary)
                     }
@@ -45,6 +56,9 @@ struct PlaybackTrackPicker: View {
                     if let error = model.trackError { Text(error).font(.callout).foregroundStyle(.secondary) }
                 }
             }
+            .disabled(model.changingTracks)
+            if model.changingTracks { ProgressView("Changement de piste…") }
+            if let error = model.trackError { Text(error).font(.callout).foregroundStyle(.secondary) }
             Button("Terminé") { dismiss() }.padding(.bottom, 30)
         }
         .frame(width: 720, height: 720)

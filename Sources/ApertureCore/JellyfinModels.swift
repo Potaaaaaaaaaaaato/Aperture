@@ -93,7 +93,9 @@ public struct MediaSource: Decodable, Sendable {
     public let MediaStreams: [MediaStream]?
 }
 
-public struct MediaStream: Decodable, Sendable {
+public struct MediaStream: Decodable, Sendable, Identifiable {
+    public var id: Int { Index ?? -1 }
+    public var label: String { DisplayTitle ?? PlaybackTrack.languageName(Language) ?? "Piste \(id)" }
     public let Index: Int?
     public let `Type`: String?
     public let Codec: String?
@@ -113,6 +115,7 @@ public struct PreparedPlayback: Sendable {
     public let mediaSourceID: String
     public let playSessionID: String
     public let method: String
+    public var mediaStreams: [MediaStream] = []
     public var externalSubtitles: [ExternalSubtitle] = []
     public var audioStreamIndex: Int?
     public var subtitleStreamIndex: Int?

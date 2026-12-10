@@ -509,6 +509,60 @@ final class JellyfinClientTests: XCTestCase {
         await client.close()
     }
 
+    func testManualTrackSelectionKeepsSourcePositionAndAllMenuChoices() async throws {
+        var calls = 0
+        let client = try client { request in
+            calls += 1
+            var data = request.httpBody ?? Data()
+            if data.isEmpty, let stream = request.httpBodyStream {
+                stream.open()
+                defer { stream.close() }
+                var buffer = [UInt8](repeating: 0, count: 4096)
+                while stream.hasBytesAvailable {
+                    let count = stream.read(&buffer, maxLength: buffer.count)
+                    guard count > 0 else { break }
+                    data.append(buffer, count: count)
+                }
+            }
+            let body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            XCTAssertEqual(body["MediaSourceId"] as? String, "s")
+            XCTAssertEqual(body["StartTimeTicks"] as? Int64, 125_000_000)
+            if calls == 2 {
+                XCTAssertEqual(body["AudioStreamIndex"] as? Int, 7)
+                XCTAssertEqual(body["SubtitleStreamIndex"] as? Int, -1)
+            }
+            return (200, Data(#"{"PlaySessionId":"p","MediaSources":[{"Id":"s","SupportsDirectPlay":false,"DefaultAudioStreamIndex":1,"DefaultSubtitleStreamIndex":9,"TranscodingUrl":"/jellyfin/Videos/film-1/master.m3u8?AudioStreamIndex=7","MediaStreams":[{"Index":1,"Type":"Audio","Language":"fra"},{"Index":7,"Type":"Audio","Language":"eng"},{"Index":9,"Type":"Subtitle","Language":"fra","Codec":"subrip","IsExternal":false,"DeliveryMethod":"External"},{"Index":12,"Type":"Subtitle","Language":"eng","Codec":"pgssub","DeliveryMethod":"Encode"}]}]}"#.utf8))
+        }
+        var preferences = PlaybackPreferences()
+        preferences.audioLanguage = "fr"
+        let result = try await client.prepare(item(), startSeconds: 12.5, preferences: preferences,
+            mediaSourceID: "s", audioStreamIndex: 7, subtitleStreamIndex: -1)
+        XCTAssertEqual(calls, 2)
+        XCTAssertEqual(result.mediaStreams.filter { $0.Type == "Audio" }.count, 2)
+        XCTAssertEqual(result.mediaStreams.filter { $0.Type == "Subtitle" }.count, 2)
+        XCTAssertEqual(result.audioStreamIndex, 7)
+        XCTAssertEqual(result.subtitleStreamIndex, -1)
+        XCTAssertFalse(result.subtitleIsBurnedIn)
+        XCTAssertEqual(result.externalSubtitles.first?.id, 9)
+        XCTAssertEqual(result.externalSubtitles.first?.url.path, "/jellyfin/Videos/film-1/s/Subtitles/9/Stream.srt")
+        await client.close()
+    }
+
+    func testManualSelectionKeepsBitmapSubtitleAndRejectsDifferentSource() async throws {
+        let client = try client { _ in
+            (200, Data(#"{"PlaySessionId":"p","MediaSources":[{"Id":"s","SupportsDirectPlay":false,"TranscodingUrl":"/jellyfin/Videos/film-1/master.m3u8?SubtitleStreamIndex=12&SubtitleMethod=Encode","MediaStreams":[{"Index":12,"Type":"Subtitle","Codec":"pgssub","DeliveryMethod":"Encode"}]}]}"#.utf8))
+        }
+        let result = try await client.prepare(item(), startSeconds: 0, mediaSourceID: "s", subtitleStreamIndex: 12)
+        XCTAssertTrue(result.subtitleIsBurnedIn)
+        XCTAssertEqual(result.subtitleStreamIndex, 12)
+        XCTAssertTrue(result.externalSubtitles.isEmpty)
+        do {
+            _ = try await client.prepare(item(), startSeconds: 0, mediaSourceID: "different-source", audioStreamIndex: 7)
+            XCTFail("Must not apply track indices to another media source")
+        } catch { XCTAssertEqual(error as? ApertureError, .incompatibleMedia) }
+        await client.close()
+    }
+
     func testDirectPlayUsesHeaderAuthenticationAndRetainsSessionIdentity() async throws {
         let client = try client { request in
             XCTAssertEqual(request.url?.path, "/jellyfin/Items/film-1/PlaybackInfo")

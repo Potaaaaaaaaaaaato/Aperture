@@ -52,6 +52,11 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
     @Published var audioTracks: [PlaybackTrack] = []
     @Published var subtitleTracks: [PlaybackTrack] = []
     @Published var externalSubtitles: [ExternalSubtitle] = []
+    @Published var sourceTracks: [MediaStream] = []
+    @Published var selectedAudioIndex: Int?
+    @Published var selectedSubtitleIndex: Int?
+    @Published var changingTracks = false
+    private var trackSwitchTask: Task<Void, Never>?
     @Published var trackError: String?
     @Published var loadingSubtitle: Int?
     @Published private(set) var previousEpisode: MediaItem?
@@ -97,6 +102,9 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
                 let stream = try await client.prepare(item, startSeconds: request.start, preferences: preferences)
                 try Task.checkCancellation()
                 prepared = stream
+                sourceTracks = stream.mediaStreams
+                selectedAudioIndex = stream.audioStreamIndex
+                selectedSubtitleIndex = stream.subtitleStreamIndex
                 externalSubtitles = stream.externalSubtitles
                 reporter = PlaybackReporter(client: client, playback: stream)
                 url = stream.url
@@ -158,6 +166,7 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
         guard !closed else { return }
         closed = true
         subtitleTask?.cancel()
+        trackSwitchTask?.cancel()
         segmentTask?.cancel()
         neighborsTask?.cancel()
         if started, let reporter {
@@ -289,6 +298,95 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
         refreshTracks()
     }
 
+    @MainActor
+    func selectSourceTrack(_ track: MediaStream) {
+        guard let index = track.Index, let prepared, !changingTracks, !closed else { return }
+        if track.Type == "Audio" {
+            if selectedAudioIndex == index { return }
+            if prepared.method == "DirectPlay", let native = audioTracks.first(where: { $0.ffIndex == index }) {
+                selectedAudioIndex = index
+                selectAudio(native.id)
+            } else { renegotiate(audio: index, subtitle: selectedSubtitleIndex ?? -1) }
+        } else if track.Type == "Subtitle" {
+            if !prepared.subtitleIsBurnedIn {
+                if let external = externalSubtitles.first(where: { $0.id == index }) {
+                    selectExternalSubtitle(external)
+                    return
+                }
+                if prepared.method == "DirectPlay", let native = subtitleTracks.first(where: { $0.ffIndex == index }) {
+                    selectedSubtitleIndex = index
+                    selectSubtitle(native.id)
+                    return
+                }
+            }
+            renegotiate(audio: selectedAudioIndex, subtitle: index)
+        }
+    }
+
+    @MainActor
+    func disableSourceSubtitles() {
+        guard !changingTracks, !closed else { return }
+        if prepared?.subtitleIsBurnedIn == true {
+            renegotiate(audio: selectedAudioIndex, subtitle: -1)
+        } else {
+            selectedSubtitleIndex = -1
+            selectSubtitle(nil)
+        }
+    }
+
+    @MainActor
+    private func renegotiate(audio: Int?, subtitle: Int) {
+        guard let old = prepared, let client, !closed, !changingTracks else { return }
+        changingTracks = true
+        trackError = nil
+        let wasPaused = paused
+        let resumePosition = position
+        engine.pause()
+        trackSwitchTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            var replacement: PreparedPlayback?
+            do {
+                let stream = try await client.prepare(old.item, startSeconds: resumePosition,
+                    preferences: preferences, mediaSourceID: old.mediaSourceID,
+                    audioStreamIndex: audio, subtitleStreamIndex: subtitle)
+                replacement = stream
+                try Task.checkCancellation()
+                guard !closed else { throw CancellationError() }
+                // Finish the old server session before loading the replacement.
+                reporter?.enqueue("/Stopped", seconds: resumePosition, paused: true)
+                await reporter?.waitUntilIdle()
+                try Task.checkCancellation()
+                guard !closed else { throw CancellationError() }
+                subtitleTask?.cancel()
+                loadingSubtitle = nil
+                trackGeneration += 1
+                prepared = stream
+                sourceTracks = stream.mediaStreams
+                externalSubtitles = stream.externalSubtitles
+                selectedAudioIndex = stream.audioStreamIndex
+                selectedSubtitleIndex = stream.subtitleStreamIndex
+                audioTracks = []
+                subtitleTracks = []
+                appliedAudioPreference = false
+                appliedSubtitlePreference = false
+                started = false
+                readyToSeek = false
+                loading = true
+                reporter = PlaybackReporter(client: client, playback: stream)
+                engine.loadVideo(config: VideoLoadConfig(url: stream.url, headers: stream.headers,
+                    startPosition: resumePosition, autoplay: !wasPaused, cacheEnabled: "auto",
+                    cacheSeconds: 8, demuxerMaxBytes: 32, demuxerMaxBackBytes: 8), force: true)
+                changingTracks = false
+            } catch {
+                if let replacement { try? await client.stopEncoding(replacement) }
+                guard !closed, !Task.isCancelled else { return }
+                changingTracks = false
+                trackError = "Le changement de piste a échoué. Réessayez."
+                if !wasPaused { engine.play() }
+            }
+        }
+    }
+
     func isSidecar(_ track: PlaybackTrack, index: Int? = nil) -> Bool {
         guard let filename = track.externalFilename else { return false }
         let files = index.flatMap { subtitleFiles[$0] }.map { [$0] } ?? (index == nil ? Array(subtitleFiles.values) : [])
@@ -301,6 +399,7 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
         guard !closed, let client else { return }
         subtitleTask?.cancel(); trackError = nil
         if let loaded = subtitleTracks.first(where: { isSidecar($0, index: subtitle.id) }) {
+            selectedSubtitleIndex = subtitle.id
             selectSubtitle(loaded.id)
             return
         }
@@ -316,6 +415,7 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
                 try data.write(to: file, options: .atomic)
                 self.subtitleFiles[subtitle.id] = file
                 self.engine.addSubtitleFile(url: file.path, select: true)
+                self.selectedSubtitleIndex = subtitle.id
                 self.loadingSubtitle = nil
                 self.refreshTracks()
             } catch {
@@ -525,7 +625,7 @@ private struct PlayerSessionScreen: View {
         }
         .onChange(of: focused) { previous, control in
             if let control, control != .surface { lastControl = control }
-            if control == .timeline || previous == .timeline { reveal() }
+            if controlsVisible && (control == .timeline || previous == .timeline) { reveal() }
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { model.engine.pause() } }
         .onDisappear { hideTask?.cancel(); episodeTask?.cancel(); model.close() }
@@ -537,7 +637,7 @@ private struct PlayerSessionScreen: View {
         hideTask?.cancel()
         hideTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled, !model.paused, model.error == nil, trackPicker == nil, focused != .timeline else { return }
+            guard !Task.isCancelled, !model.paused, model.error == nil, trackPicker == nil else { return }
             controlsVisible = false
             focused = model.activeSegment == nil ? .surface : .skip
         }
