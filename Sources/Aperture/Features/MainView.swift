@@ -9,6 +9,7 @@ struct MainView: View {
     @State private var libraryTypes: Set<String>?
     @StateObject private var favorites = FavoritesModel()
     @StateObject private var playbackUpdates = PlaybackUpdatesModel()
+    @StateObject private var homeActions = HomeContentActions()
     @Environment(\.scenePhase) private var scenePhase
     @State private var wasBackgrounded = false
 
@@ -34,6 +35,7 @@ struct MainView: View {
         .background(ApertureStyle.background)
         .environmentObject(favorites)
         .environmentObject(playbackUpdates)
+        .environmentObject(homeActions)
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { wasBackgrounded = true }
             if phase == .active, wasBackgrounded {
@@ -43,6 +45,7 @@ struct MainView: View {
         }
         .fullScreenCover(item: $playback) { request in PlayerScreen(request: request, client: client) }
         .task {
+            homeActions.configure(session: await client.session)
             if let libraries = try? await client.libraries() { libraryTypes = Set(libraries.compactMap(\.CollectionType)) }
         }
     }
@@ -56,6 +59,7 @@ struct CatalogueView: View {
     var favoritesOnly = false
     @EnvironmentObject private var favorites: FavoritesModel
     @EnvironmentObject private var playbackUpdates: PlaybackUpdatesModel
+    @EnvironmentObject private var homeActions: HomeContentActions
     @State private var visible = false
     @StateObject private var model = CatalogueModel()
     @State private var selectedGenreID: String?
@@ -85,6 +89,10 @@ struct CatalogueView: View {
                     let series = model.items.filter { $0.Type == "Series" }
                     if !movies.isEmpty { shelf("Films ajoutés récemment", items: movies) }
                     if !series.isEmpty { shelf("Séries ajoutées récemment", items: series) }
+                    if let error = homeActions.error { Text(error).font(.callout).foregroundStyle(.secondary) }
+                    if !homeActions.hidden.isEmpty {
+                        Button("Réafficher les contenus masqués (\(homeActions.hidden.count))") { homeActions.restoreHidden() }
+                    }
                     if let error = model.error { Text(error).font(.callout).foregroundStyle(.secondary) }
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 220), spacing: 36)], alignment: .leading, spacing: 40) {
@@ -187,8 +195,12 @@ struct CatalogueView: View {
             .buttonStyle(PosterButtonStyle())
     }
 
+    @ViewBuilder
     private func shelf(_ title: String, items: [MediaItem]) -> some View {
-        HomeShelf(title: title, items: items, client: client)
+        let visibleItems = items.filter { !homeActions.hidden.contains($0.id) }
+        if !visibleItems.isEmpty {
+            HomeShelf(title: title, items: visibleItems, client: client)
+        }
     }
 }
 
@@ -228,6 +240,7 @@ struct DetailView: View {
     @EnvironmentObject private var favorites: FavoritesModel
     @EnvironmentObject private var playbackUpdates: PlaybackUpdatesModel
     @State private var favoriteError: String?
+    @FocusState private var favoriteFocused: Bool
 
     private var content: MediaItem { complete ?? item }
 
@@ -296,12 +309,21 @@ struct DetailView: View {
             }
         } label: {
             Image(systemName: selected ? "heart.fill" : "heart")
-                .font(.system(size: 28))
-                .foregroundStyle(selected ? Color.red : Color.white)
-                .frame(width: 64, height: 50)
-                .hoverEffect(.lift)
+                .opacity(selected ? 0 : 1)
         }
-        .buttonStyle(PosterButtonStyle())
+        .buttonStyle(.automatic)
+        .focused($favoriteFocused)
+        .overlay {
+            if selected {
+                // Keep the favorite color outside the native label's focus tint.
+                Image(systemName: "heart.fill")
+                    .foregroundStyle(.red)
+                    .scaleEffect(favoriteFocused ? 1.1 : 1)
+                    .animation(.easeOut(duration: 0.15), value: favoriteFocused)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
         .disabled(favorites.saving.contains(content.id))
         .accessibilityLabel(selected ? "Retirer des favoris" : "Ajouter aux favoris")
         .accessibilityValue(selected ? "En favori" : "Non favori")

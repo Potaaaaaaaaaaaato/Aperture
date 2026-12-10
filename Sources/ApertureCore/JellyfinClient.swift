@@ -117,6 +117,13 @@ public actor JellyfinClient {
         guard result.IsFavorite == favorite else { throw ApertureError.invalidResponse }
         return favorite
     }
+    public func setPlayed(itemID: String, played: Bool) async throws -> Bool {
+        let data = try await send("UserPlayedItems/\(itemID)", method: played ? "POST" : "DELETE",
+                                  query: [q("userId", session.user.Id)])
+        let result = try JSONDecoder().decode(MediaItem.ItemUserData.self, from: data)
+        guard result.Played == played else { throw ApertureError.invalidResponse }
+        return played
+    }
     public func item(_ id: String) async throws -> MediaItem { try await get("Items/\(id)", query: [q("userId", session.user.Id)]) }
 
     public func imageURL(_ item: MediaItem, width: Int, backdrop: Bool = false) throws -> URL? {

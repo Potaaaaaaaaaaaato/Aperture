@@ -16,7 +16,7 @@ The original hashes are retained in [streamyfin-provenance.json](Licenses/stream
 
 These files, including modifications, remain subject to [MPL-2.0](Licenses/Streamyfin-MPL-2.0.txt). Retain notices and make the covered source available to recipients. Combination with a GPL work must follow MPL section 3.3, where applicable; see [Mozilla’s explanation](https://www.mozilla.org/en-US/MPL/2.0/FAQ/). No upstream Exhibit B incompatibility notice was found in the copied player files. For the Larger Work combined with GPL-licensed MPVKit, these covered files are additionally made available under GPL version 3 pursuant to MPL section 3.3, while their MPL terms and notices remain available.
 
-The active monochrome icon catalogue is the Aperture v3 geometric design. Earlier Streamyfin-derived v2 logos and test video are excluded.
+The active monochrome icon catalogue is the Aperture v3 geometric design. Earlier Streamyfin-derived v2 logos are excluded. The bundled demonstration video `Sources/Aperture/Resources/sample.mp4` is copied unchanged from Streamyfin’s `assets/sample_subtitled.mp4` ([source](https://github.com/streamyfin/streamyfin/blob/develop/assets/sample_subtitled.mp4)); credit for the supplied resource belongs to Streamyfin and its contributors. Its SHA-256 is `7a85312bad01b3eac6ba6708f8cd22992c3d4a6ce815de9c38eb4ee46a69c958`. This provenance does not attribute authorship of the video to Aperture or place third-party media under the application code license.
 
 ### MPVKit and combined libraries — redistribution blocked
 
@@ -59,7 +59,7 @@ Origine : [Streamyfin](https://github.com/streamyfin/streamyfin), `modules/mpv-p
 
 Les adaptations concernent notamment la journalisation native expurgée, les erreurs de fin de fichier et l’hôte SwiftUI indépendant. Le dossier Streamyfin original n’est ni inclus ni nécessaire. Les fichiers et modifications restent soumis à la [MPL-2.0](Licenses/Streamyfin-MPL-2.0.txt) : conserver les mentions et fournir les sources couvertes aux destinataires. Une combinaison GPL doit respecter la section 3.3 de la MPL selon son applicabilité ; voir [Mozilla](https://www.mozilla.org/en-US/MPL/2.0/FAQ/). Aucun avis d’incompatibilité Exhibit B n’a été trouvé dans les fichiers copiés. Pour l’ensemble combiné au moteur MPVKit sous GPL, ces fichiers couverts sont également proposés sous GPL version 3 conformément à la section 3.3 de la MPL ; leurs conditions et mentions MPL sont conservées.
 
-Le catalogue actif utilise le dessin géométrique monochrome Aperture v3. Les anciens logos v2 dérivés de Streamyfin et la vidéo de test sont exclus.
+Le catalogue actif utilise le dessin géométrique monochrome Aperture v3. Les anciens logos v2 dérivés de Streamyfin restent exclus. La vidéo de démonstration `Sources/Aperture/Resources/sample.mp4` est copiée sans modification depuis `assets/sample_subtitled.mp4` de Streamyfin ([source](https://github.com/streamyfin/streamyfin/blob/develop/assets/sample_subtitled.mp4)) ; Streamyfin et ses contributeurs sont crédités pour la ressource fournie. Son empreinte SHA-256 figure plus haut. Cette provenance n’attribue pas la création de la vidéo à Aperture et ne place pas les médias tiers sous la licence du code de l’application.
 
 ### MPVKit et bibliothèques combinées — redistribution bloquée
 

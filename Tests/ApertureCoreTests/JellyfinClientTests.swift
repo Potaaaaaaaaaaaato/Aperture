@@ -18,6 +18,35 @@ private final class FixtureProtocol: URLProtocol, @unchecked Sendable {
 }
 
 final class JellyfinClientTests: XCTestCase {
+    func testPlayedMutationUsesCurrentUserAndConfirmedState() async throws {
+        let client = try client { request in
+            XCTAssertEqual(request.url?.path, "/jellyfin/UserPlayedItems/film-1")
+            let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            XCTAssertEqual(query.first { $0.name == "userId" }?.value, "user-1")
+            if request.httpMethod == "POST" { return (200, Data(#"{"Played":true}"#.utf8)) }
+            XCTAssertEqual(request.httpMethod, "DELETE")
+            return (200, Data(#"{"Played":false}"#.utf8))
+        }
+        let played = try await client.setPlayed(itemID: "film-1", played: true)
+        let unplayed = try await client.setPlayed(itemID: "film-1", played: false)
+        XCTAssertTrue(played)
+        XCTAssertFalse(unplayed)
+        await client.close()
+    }
+
+    func testPlayedMutationRejectsErrorsAndUnconfirmedState() async throws {
+        for status in [401, 403, 500, 200] {
+            let client = try client { _ in (status, Data(#"{"Played":false}"#.utf8)) }
+            do {
+                _ = try await client.setPlayed(itemID: "film-1", played: true)
+                XCTFail("Expected refused or unconfirmed update")
+            } catch {
+                XCTAssertEqual(error as? ApertureError, status == 401 ? .unauthorized : (status == 200 ? .invalidResponse : .http(status)))
+            }
+            await client.close()
+        }
+    }
+
     func testFavoriteMutationUsesCurrentUserAndServerConfirmedState() async throws {
         let client = try client { request in
             XCTAssertEqual(request.url?.path, "/jellyfin/UserFavoriteItems/film-1")

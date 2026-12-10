@@ -39,7 +39,7 @@ swift test --scratch-path .build/core
 
 Ces compilations n’installent pas l’application et ne valident pas le trousseau. L’exécution sur simulateur nécessite une signature adaptée. Après ajout de sources ou ressources, régénérer le projet avec `python3 Scripts/generate_project.py` et réappliquer au besoin vos réglages privés de signature.
 
-Les vidéos de test sont volontairement exclues. L’entrée existante « Découvrir le lecteur » attend un `sample.mp4` local et ne peut pas lire de vidéo dans cette préparation. La lecture Jellyfin n’utilise pas cet échantillon. L’échantillon est une ressource locale de développement facultative ; le dépôt source ne fournit pas de média de démonstration. Des captures peuvent illustrer le README indépendamment de cette démonstration locale.
+La vidéo de démonstration `Sources/Aperture/Resources/sample.mp4` est incluse et embarquée dans l’application (1 773 634 octets, environ 1,77 Mo). L’entrée « Lire la vidéo de démonstration » dans les paramètres (ou « Découvrir le lecteur » avant connexion) permet de vérifier le lecteur sans serveur Jellyfin. Les autres vidéos de test restent exclues ; la lecture de la bibliothèque Jellyfin est indépendante de cet échantillon. Sa provenance figure dans les [mentions tierces](../THIRD_PARTY_NOTICES.md).
 
 ### Dépendances tierces et redistribution
 

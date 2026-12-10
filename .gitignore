@@ -34,6 +34,7 @@ Carthage/Build/
 *.log
 *.tmp
 *.mp4
+!Sources/Aperture/Resources/sample.mp4
 *.mov
 *.mkv
 AGENTS.md

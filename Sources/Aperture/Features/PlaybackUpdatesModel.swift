@@ -22,4 +22,5 @@ final class PlaybackUpdatesModel: ObservableObject {
     }
 
     func returnedFromBackground() { revision += 1 }
+    func userDataChanged() { revision += 1 }
 }
