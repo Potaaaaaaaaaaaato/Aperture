@@ -1,3 +1,4 @@
+import ApertureCore
 import SwiftUI
 
 struct PlaybackTrackPicker: View {

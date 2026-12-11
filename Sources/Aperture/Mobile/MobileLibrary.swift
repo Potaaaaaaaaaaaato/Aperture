@@ -1,0 +1,438 @@
+import SwiftUI
+import ApertureCore
+
+struct MobileLibrary: View {
+    let client: JellyfinClient
+    @StateObject private var updates = PlaybackUpdatesModel()
+    @StateObject private var favorites = FavoritesModel()
+    @StateObject private var actions = HomeContentActions()
+    @Environment(\.scenePhase) private var scenePhase
+    var body: some View {
+        TabView {
+            NavigationStack { MobileCatalogue(client: client, types: "Movie,Series", home: true) }
+                .tabItem { Label("Accueil", systemImage: "house") }
+            NavigationStack { MobileCatalogue(client: client, types: "Movie") }
+                .tabItem { Label("Films", systemImage: "film") }
+            NavigationStack { MobileCatalogue(client: client, types: "Series") }
+                .tabItem { Label("Séries", systemImage: "tv") }
+            NavigationStack { MobileCatalogue(client: client, types: "Movie,Series", favoriteOnly: true) }
+                .tabItem { Label("Favoris", systemImage: "heart") }
+        }
+        .environmentObject(updates).environmentObject(favorites).environmentObject(actions)
+        .task { actions.configure(session: await client.session) }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { updates.returnedFromBackground() } }
+    }
+}
+
+struct MobileCatalogue: View {
+    let client: JellyfinClient
+    let types: String
+    var home = false
+    var favoriteOnly = false
+    @StateObject private var model = CatalogueModel()
+    @EnvironmentObject private var updates: PlaybackUpdatesModel
+    @EnvironmentObject private var favorites: FavoritesModel
+    @EnvironmentObject private var actions: HomeContentActions
+    @State private var genre: String?
+    @State private var settings = false
+    @State private var searching = false
+    private var query: CatalogueModel.Query { .init(types: types, genreID: genre, home: false, favoritesOnly: favoriteOnly) }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 24) {
+                if home {
+                    if !model.resume.isEmpty {
+                        homeShelf(model.resume.filter { !actions.hidden.contains($0.id) })
+                    }
+                    if let error = model.resumeState.error {
+                        Text(error).font(.callout).foregroundStyle(.secondary)
+                        Button("Réessayer Reprendre") {
+                            Task { await model.refreshResume(client: client, revision: updates.revision, force: true) }
+                        }
+                    }
+                    Text("Ajoutés récemment").font(.title2.bold())
+                }
+                if home {
+                    homeShelf(model.items.filter { !actions.hidden.contains($0.id) }, catalogue: true)
+                } else {
+                    MobileGrid(items: model.items, client: client)
+                }
+                if home, !actions.hidden.isEmpty {
+                    Button("Réafficher les contenus masqués") { actions.restoreHidden() }
+                }
+                if home, let error = actions.error { Text(error).font(.callout).foregroundStyle(.secondary) }
+                if model.busy { ProgressView().frame(maxWidth: .infinity) }
+                if let error = model.error {
+                    Text(error).foregroundStyle(.secondary)
+                    Button("Réessayer") { Task { if model.items.isEmpty { await model.loadInitial(client: client, query: query, retry: true) }
+                            else { await model.loadMore(client: client, query: query, retry: true) } } }
+                } else if !home && model.pagination.hasMore && !model.items.isEmpty {
+                    ProgressView().task(id: model.items.count) { await model.loadMore(client: client, query: query) }
+                } else if !model.busy && model.items.isEmpty { Text(favoriteOnly ? "Aucun résultat dans vos favoris." : "Aucun résultat.").foregroundStyle(.secondary) }
+            }.padding(20)
+        }
+        .background(ApertureStyle.background)
+        .toolbar {
+            if home, !model.resume.isEmpty {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text("Reprendre")
+                        .font(.title2.bold())
+                        .fixedSize(horizontal: true, vertical: false)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .sharedBackgroundVisibility(.hidden)
+            } else if !home, !favoriteOnly {
+                ToolbarItem(placement: .topBarLeading) { genreMenu }
+            }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button("Recherche", systemImage: "magnifyingglass") { searching = true }
+                if home {
+                    Button("Paramètres", systemImage: "gearshape") { settings = true }
+                }
+            }
+        }
+        .sheet(isPresented: $settings) { NavigationStack { MobileSettings() } }
+        .sheet(isPresented: $searching) {
+            NavigationStack { MobileSearch(client: client, types: types, favoritesOnly: favoriteOnly) }
+        }
+        .task(id: query) { await model.loadInitial(client: client, query: query) }
+        .task { if !home && !favoriteOnly { await model.loadGenres(client: client, types: types) } }
+        .task(id: updates.revision) {
+            if home {
+                await updates.waitForReports()
+                await model.refreshResume(client: client, revision: updates.revision)
+            }
+        }
+        .task(id: favorites.revision) {
+            if favoriteOnly { await model.loadInitial(client: client, query: query, retry: true) }
+        }
+    }
+    private var genreMenu: some View {
+        Menu {
+            Button { genre = nil } label: {
+                if genre == nil { Label("Tous les genres", systemImage: "checkmark") }
+                else { Text("Tous les genres") }
+            }
+            ForEach(model.genres) { item in
+                Button { genre = item.id } label: {
+                    if genre == item.id { Label(item.title, systemImage: "checkmark") }
+                    else { Text(item.title) }
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Text(model.genres.first(where: { $0.id == genre })?.title ?? "Tous les genres")
+                Image(systemName: "chevron.down").font(.caption.weight(.semibold))
+            }
+            .font(.body)
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .labelStyle(.titleAndIcon)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel("Genre")
+        .accessibilityValue(model.genres.first(where: { $0.id == genre })?.title ?? "Tous les genres")
+    }
+
+    private func homeShelf(_ items: [MediaItem], catalogue: Bool = false) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: 16) {
+                ForEach(items) { item in
+                    NavigationLink { MobileDetail(item: item, client: client) } label: {
+                        MobilePoster(item: item, client: client)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button(actions.isPlayed(item) ? "Marquer non vu" : "Marquer vu") {
+                            Task { await actions.togglePlayed(item, client: client, updates: updates) }
+                        }
+                        Button(favorites.contains(item) ? "Retirer des favoris" : "Ajouter aux favoris") {
+                            Task { await actions.toggleFavorite(item, client: client, favorites: favorites) }
+                        }
+                        Button("Masquer de l’accueil", systemImage: "eye.slash") { actions.hide(item) }
+                    }
+                }
+                if catalogue, model.pagination.hasMore, model.error == nil, !model.items.isEmpty {
+                    ProgressView()
+                        .frame(width: 44, height: 210)
+                        .task(id: model.items.count) { await model.loadMore(client: client, query: query) }
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+
+}
+
+struct MobilePoster: View {
+    let item: MediaItem
+    let client: JellyfinClient
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ArtworkView(item: item, client: client, width: 140).clipShape(RoundedRectangle(cornerRadius: 8))
+            Text(item.title).font(.callout).lineLimit(2).frame(width: 140, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct MobileGrid: View {
+    let items: [MediaItem]
+    let client: JellyfinClient
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), alignment: .top)], alignment: .leading, spacing: 24) {
+            ForEach(items) { item in
+                NavigationLink { MobileDetail(item: item, client: client) } label: { MobilePoster(item: item, client: client) }
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+struct MobileDetail: View {
+    let item: MediaItem
+    let client: JellyfinClient
+    @State private var current: MediaItem?
+    @State private var error: String?
+    @State private var playback: PlaybackRequest?
+    @EnvironmentObject private var updates: PlaybackUpdatesModel
+    @EnvironmentObject private var favorites: FavoritesModel
+    @ScaledMetric(relativeTo: .body) private var actionLabelHeight: CGFloat = 20
+    private var content: MediaItem { current ?? item }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                ArtworkView(item: content, client: client, width: 180)
+                    .clipShape(RoundedRectangle(cornerRadius: 10)).frame(maxWidth: .infinity)
+                Text(content.title).font(.largeTitle.bold())
+                if let year = content.ProductionYear { Text(String(year)).foregroundStyle(.secondary) }
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        if content.Type != "Series" {
+                            Button {
+                                playback = .jellyfin(content, start: content.resumeSeconds)
+                            } label: {
+                                Label(content.resumeSeconds > 0 ? "Reprendre" : "Lecture", systemImage: "play.fill")
+                                    .frame(minHeight: actionLabelHeight)
+                            }
+                            if content.resumeSeconds > 0 {
+                                Button {
+                                    playback = .jellyfin(content, start: 0)
+                                } label: {
+                                    Label("Depuis le début", systemImage: "arrow.counterclockwise")
+                                        .frame(minHeight: actionLabelHeight)
+                                }
+                            }
+                        }
+                        Button {
+                            Task {
+                                do { try await favorites.toggle(content, client: client) }
+                                catch { self.error = AppModel.message(error) }
+                            }
+                        } label: {
+                            Image(systemName: "heart")
+                                .hidden()
+                                .frame(minWidth: actionLabelHeight, minHeight: actionLabelHeight)
+                        }
+                        .overlay {
+                            Image(systemName: favorites.contains(content) ? "heart.fill" : "heart")
+                                .foregroundStyle(favorites.contains(content) ? .red : .primary)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                        .disabled(favorites.saving.contains(content.id))
+                        .accessibilityLabel(favorites.contains(content) ? "Retirer des favoris" : "Ajouter aux favoris")
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.vertical, 4)
+                }
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+                .font(.body)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
+                .controlSize(.regular)
+                if let error { Text(error).foregroundStyle(.secondary) }
+                if let overview = content.Overview { Text(overview).foregroundStyle(.secondary) }
+                if content.Type == "Series" {
+                    MobileEpisodes(seriesID: content.id, client: client) { playback = .jellyfin($0, start: $0.resumeSeconds) }
+                }
+            }.padding(20).frame(maxWidth: 720).frame(maxWidth: .infinity)
+        }
+        .background(ApertureStyle.background)
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: updates.revision) {
+            await updates.waitForReports()
+            do {
+                let revision = favorites.revision
+                let loaded = try await client.item(item.id)
+                try Task.checkCancellation()
+                current = loaded
+                favorites.reconcile(loaded, requestedAt: revision)
+            } catch { if !Task.isCancelled { self.error = AppModel.message(error) } }
+        }
+        .fullScreenCover(item: $playback) { request in
+            MobilePlayer(request: request, client: client, onPlaybackClosed: updates.playbackClosed)
+        }
+    }
+}
+
+struct MobileEpisodes: View {
+    let seriesID: String
+    let client: JellyfinClient
+    let play: (MediaItem) -> Void
+    @StateObject private var model = SeriesEpisodesModel()
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 16) {
+            Picker("Saison", selection: Binding(get: { model.list.selectedSeasonID }, set: { model.select($0) })) {
+                Text("Toutes les saisons").tag(String?.none)
+                ForEach(model.list.seasons) { Text($0.seasonTitle).tag(Optional($0.id)) }
+            }
+            ForEach(model.list.pagination.items) { episode in
+                Button { play(episode) } label: {
+                    HStack { Text(episode.episodeTitle).multilineTextAlignment(.leading); Spacer(); Image(systemName: "play.fill") }
+                        .frame(minHeight: 44)
+                }
+            }
+            if let error = model.seasonsError {
+                Text(error)
+                Button("Réessayer les saisons") { Task { await model.loadSeasons(client: client, seriesID: seriesID) } }
+            }
+            if let error = model.episodesError {
+                Text(error)
+                Button("Réessayer les épisodes") { Task { await model.loadPage(client: client, seriesID: seriesID, retry: true) } }
+            } else if model.list.ready, model.list.pagination.hasMore {
+                ProgressView().task(id: model.list.request) { await model.loadPage(client: client, seriesID: seriesID) }
+            }
+        }.task { await model.loadSeasons(client: client, seriesID: seriesID) }
+    }
+}
+
+struct MobileSearch: View {
+    let client: JellyfinClient
+    var types = "Movie,Series"
+    var favoritesOnly = false
+    @State private var text = ""
+    @State private var items: [MediaItem] = []
+    @State private var error: String?
+    @State private var loading = false
+    @State private var completedSearch: String?
+    @FocusState private var searchFocused: Bool
+    @Environment(\.dismiss) private var dismiss
+    private var prompt: String {
+        if favoritesOnly { return "Dans vos favoris" }
+        return types == "Movie" ? "Films" : types == "Series" ? "Séries" : "Films et séries"
+    }
+    var body: some View {
+        ScrollView {
+            VStack {
+                if let error { Text(error).foregroundStyle(.secondary) }
+                if loading { ProgressView("Recherche…") }
+                if !loading, error == nil, completedSearch != nil, items.isEmpty {
+                    Text(favoritesOnly ? "Aucun résultat dans vos favoris." : "Aucun résultat.")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                MobileGrid(items: items, client: client)
+            }.padding(20)
+        }
+        .background(ApertureStyle.background)
+        .navigationTitle("Recherche")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } }
+        }
+        .safeAreaInset(edge: .top) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField(prompt, text: $text,
+                          prompt: Text(prompt).foregroundStyle(.secondary))
+                    .focused($searchFocused)
+                    .submitLabel(.search)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                if !text.isEmpty {
+                    Button("Effacer", systemImage: "xmark.circle.fill") { text = "" }
+                        .labelStyle(.iconOnly)
+                }
+            }
+            .padding(14)
+            .background(ApertureStyle.surface, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 20).padding(.bottom, 12)
+            .background(ApertureStyle.background)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .task { searchFocused = true }
+        .task(id: text) {
+            items = []; error = nil; completedSearch = nil
+            loading = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let search = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !search.isEmpty else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(300))
+                let page = try await client.items(types: types, search: search, favoritesOnly: favoritesOnly)
+                try Task.checkCancellation()
+                items = page.Items
+                completedSearch = search
+                loading = false
+            } catch {
+                if !Task.isCancelled {
+                    self.error = AppModel.message(error)
+                    loading = false
+                }
+            }
+        }
+    }
+}
+
+struct MobileSettings: View {
+    @AppStorage(MobileAppearance.storageKey) private var appearance: MobileAppearance = .dark
+    @EnvironmentObject private var app: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var sample: PlaybackRequest?
+    private var skipOptions: some View {
+        ForEach(PlaybackPreferences.SkipMode.allCases, id: \.self) { Text($0.label).tag($0) }
+    }
+    var body: some View {
+        Form {
+            Section("Apparence") {
+                Picker("Thème", selection: $appearance) {
+                    ForEach(MobileAppearance.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+            }
+            Section("Langues et sous-titres") {
+                TextField("Langue audio préférée (fr, en…)", text: $app.preferences.audioLanguage)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("Langue des sous-titres (fr, en…)", text: $app.preferences.subtitleLanguage)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                Picker("Sous-titres", selection: $app.preferences.subtitleMode) {
+                    ForEach(PlaybackPreferences.SubtitleMode.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                Picker("Taille du texte", selection: $app.preferences.subtitleSize) {
+                    ForEach(PlaybackPreferences.SubtitleSize.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                Text("Ces choix restent sur cet appareil et ne modifient pas les préférences du compte Jellyfin.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section("Lecture") {
+                Picker("Plafond de débit", selection: $app.preferences.quality) {
+                    ForEach(PlaybackPreferences.Quality.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                Toggle("Enchaîner les épisodes", isOn: $app.preferences.autoplayNextEpisode)
+                Picker("Récapitulatif", selection: $app.preferences.recapSkip) { skipOptions }
+                Picker("Introduction", selection: $app.preferences.introSkip) { skipOptions }
+                Picker("Générique", selection: $app.preferences.outroSkip) { skipOptions }
+                Text("La lecture se met en pause lorsque vous quittez Aperture.")
+                Button("Lire la vidéo de démonstration") { sample = .sample }
+            }
+            Section("À propos") {
+                Text("Aperture " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
+                Text("Client Jellyfin natif").foregroundStyle(.secondary)
+            }
+        }
+        .preferredColorScheme(appearance.colorScheme)
+        .navigationTitle("Paramètres")
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } } }
+        .fullScreenCover(item: $sample) { MobilePlayer(request: $0) }
+    }
+}

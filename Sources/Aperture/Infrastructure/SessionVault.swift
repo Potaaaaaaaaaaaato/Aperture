@@ -1,3 +1,4 @@
+import ApertureCore
 import Foundation
 import Security
 

@@ -8,6 +8,16 @@ Vos films, vos séries, votre bibliothèque — pensés pour le grand écran. Av
 
 ![Icône d'Aperture sur l'Apple TV](docs/images/home.png)
 
+## Portage iPhone — branche `port/ios`
+
+Cette branche ajoute une première version native pour **iPhone sous iOS 26 minimum**, en Swift et SwiftUI, tout en conservant la cible Apple TV. Elle comprend la connexion Jellyfin, l’accueil et la reprise, les films, séries et favoris, la recherche, les fiches et les épisodes paginés, ainsi qu’un lecteur tactile en portrait et paysage. Les boutons Liquid Glass et les modes clair, sombre ou système sont intégrés ; les icônes iPhone et iPad reprennent l’identité monochrome d’Aperture.
+
+Dans Xcode, choisissez le schéma **Aperture-iOS** et un simulateur iPhone installé. Les instructions détaillées figurent dans le [guide de compilation](docs/BUILDING.md). La version iOS de ce lot est **0.2.0 (build 3)**.
+
+L’interface iPad reste à adapter. Les essais sur simulateur ne valident pas les performances, l’autonomie ou le décodage matériel d’un iPhone physique. PiP, AirPlay et HDR restent à valider. Aucun binaire n’est fourni : la dépendance MPVKit actuelle doit être rendue redistribuable avant diffusion d’une application compilée.
+
+Les captures ci-dessous présentent la version Apple TV.
+
 ## Votre bibliothèque trouve sa place sur Apple TV
 
 Aperture se connecte à votre serveur Jellyfin pour vous permettre d’explorer les films et séries que vous possédez déjà. L’application ne fournit ni catalogue ni films ou séries : vos contenus proviennent de votre serveur.

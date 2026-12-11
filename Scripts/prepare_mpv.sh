@@ -12,13 +12,13 @@ if [[ "$actual_sha" != "$archive_sha" ]]; then
     exit 1
 fi
 mkdir -p Vendor
-unzip -qo "$archive_dir/mpv.zip" 'MPVKit.xcframework/tvos-*/*' 'MPVKit.xcframework/Info.plist' -d Vendor
+unzip -qo "$archive_dir/mpv.zip" 'MPVKit.xcframework/tvos-*/*' 'MPVKit.xcframework/ios-*/*' 'MPVKit.xcframework/Info.plist' -d Vendor
 python3 - <<'PY'
 from pathlib import Path
 import plistlib
 p = Path('Vendor/MPVKit.xcframework/Info.plist')
 info = plistlib.loads(p.read_bytes())
-info['AvailableLibraries'] = [x for x in info['AvailableLibraries'] if x['SupportedPlatform'] == 'tvos']
+info['AvailableLibraries'] = [x for x in info['AvailableLibraries'] if x['SupportedPlatform'] in ('tvos', 'ios')]
 p.write_bytes(plistlib.dumps(info))
 PY
-echo 'MPVKit 0.41.0-av5: tvOS device and simulator slices ready.'
+echo 'MPVKit 0.41.0-av5: iOS and tvOS device and simulator slices ready (local development only; not redistributable).'

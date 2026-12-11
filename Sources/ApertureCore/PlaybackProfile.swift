@@ -36,6 +36,15 @@ public enum PlaybackProfile {
         ]
     }
 
+    /// Keep conservative SDR codec limits until physical iPhone validation.
+    public static func current(maxBitrate: Int = 20_000_000) -> [String: Any] {
+        var profile = appleTVHD(maxBitrate: maxBitrate)
+        #if os(iOS)
+        profile["Name"] = "Aperture iOS — conservative SDR 1080p"
+        #endif
+        return profile
+    }
+
     private static func condition(_ property: String, _ value: String) -> [String: Any] {
         ["Condition": "LessThanEqual", "Property": property, "Value": value, "IsRequired": true]
     }

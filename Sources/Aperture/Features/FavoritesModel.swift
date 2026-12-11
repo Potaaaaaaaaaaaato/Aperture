@@ -1,3 +1,4 @@
+import ApertureCore
 import SwiftUI
 
 /// Shared only for the lifetime of the signed-in interface, never across accounts.

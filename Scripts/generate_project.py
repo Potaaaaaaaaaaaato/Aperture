@@ -17,13 +17,13 @@ def add(key, body):
 
 source_refs, source_builds, resource_refs, resource_builds = [], [], [], []
 for path in sorted((ROOT / 'Sources').rglob('*')):
-    if not path.is_file():
+    if not path.is_file() or 'ApertureCore' in path.parts:
         continue
     relative = str(path.relative_to(ROOT))
     if path.suffix == '.swift':
         ref = add(relative, f'isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {quote(relative)}; sourceTree = SOURCE_ROOT;')
         build = add('build:' + relative, f'isa = PBXBuildFile; fileRef = {ref};')
-        source_refs.append(ref); source_builds.append(build)
+        source_refs.append(ref); source_builds.append((relative, build))
     elif 'Resources' in path.parts:
         ref = add(relative, f'isa = PBXFileReference; path = {quote(relative)}; sourceTree = SOURCE_ROOT;')
         build = add('build:' + relative, f'isa = PBXBuildFile; fileRef = {ref};')
@@ -53,15 +53,23 @@ resources = add('resources', f'isa = PBXGroup; name = Resources; children = {lis
 fwgroup = add('frameworks', f'isa = PBXGroup; name = Frameworks; children = {listing(framework_refs)}; sourceTree = "<group>";')
 products = add('products', f'isa = PBXGroup; name = Products; children = ({product},); sourceTree = "<group>";')
 main = add('main', f'isa = PBXGroup; children = ({sources},{resources},{fwgroup},{products},); sourceTree = "<group>";')
-source_phase = add('source_phase', f'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = {listing(source_builds)}; runOnlyForDeploymentPostprocessing = 0;')
+tv_sources = [b for p,b in source_builds if '/Mobile/' not in p]
+ios_excluded = {'ApertureApp.swift','MainView.swift','LoginView.swift','HomeShelf.swift','SeriesEpisodesView.swift','PlayerScreen.swift','PlaybackTimeline.swift','PlaybackTrackPicker.swift'}
+ios_sources = [b for p,b in source_builds if Path(p).name not in ios_excluded]
+core_ref = add('core_package', 'isa = XCLocalSwiftPackageReference; relativePath = ".";')
+core_product = add('core_product', 'isa = XCSwiftPackageProductDependency; productName = ApertureCore;')
+core_build = add('core_build', f'isa = PBXBuildFile; productRef = {core_product};')
+framework_builds.append(core_build)
+source_phase = add('source_phase', f'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = {listing(tv_sources)}; runOnlyForDeploymentPostprocessing = 0;')
 resource_phase = add('resource_phase', f'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = {listing(resource_builds)}; runOnlyForDeploymentPostprocessing = 0;')
 framework_phase = add('framework_phase', f'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = {listing(framework_builds)}; runOnlyForDeploymentPostprocessing = 0;')
 
-def configs(prefix, target=False):
+def configs(prefix, target=False, ios=False):
     result = []
     for mode in ['Debug', 'Release']:
         settings = {
             'SDKROOT': 'appletvos', 'TVOS_DEPLOYMENT_TARGET': '26.0', 'SWIFT_VERSION': '5.0',
+            'ONLY_ACTIVE_ARCH': 'YES' if mode == 'Debug' else 'NO',
             'CLANG_ENABLE_MODULES': 'YES', 'CLANG_ENABLE_OBJC_ARC': 'YES',
             'SWIFT_OPTIMIZATION_LEVEL': '-Onone' if mode == 'Debug' else '-O',
             'DEBUG_INFORMATION_FORMAT': 'dwarf' if mode == 'Debug' else 'dwarf-with-dsym',
@@ -78,14 +86,23 @@ def configs(prefix, target=False):
                 'LD_RUNPATH_SEARCH_PATHS': '$(inherited) @executable_path/Frameworks',
                 'OTHER_LDFLAGS': '$(inherited) -ObjC', 'SWIFT_ACTIVE_COMPILATION_CONDITIONS': 'DEBUG' if mode == 'Debug' else '',
             })
+        if ios:
+            settings.update({'SDKROOT': 'iphoneos', 'IPHONEOS_DEPLOYMENT_TARGET': '26.0', 'PRODUCT_NAME': 'Aperture-iOS', 'PRODUCT_BUNDLE_IDENTIFIER': 'local.aperture.ios', 'TARGETED_DEVICE_FAMILY': '1,2', 'SUPPORTED_PLATFORMS': 'iphoneos iphonesimulator', 'INFOPLIST_FILE': 'Configuration/Info-iOS.plist', 'SUPPORTS_MACCATALYST': 'NO', 'SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD': 'NO'})
+            settings['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'Aperture-iOS'
+            settings.pop('TVOS_DEPLOYMENT_TARGET', None)
         text = ' '.join(f'{key} = {quote(value)};' for key, value in settings.items())
         result.append(add(prefix + mode, f'isa = XCBuildConfiguration; name = {mode}; buildSettings = {{ {text} }};'))
     return add(prefix + 'configs', f'isa = XCConfigurationList; buildConfigurations = {listing(result)}; defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
 
 target_configs = configs('target:', True)
 project_configs = configs('project:')
-target = add('target', f'isa = PBXNativeTarget; name = Aperture; productName = Aperture; productReference = {product}; productType = "com.apple.product-type.application"; buildConfigurationList = {target_configs}; buildPhases = ({source_phase},{framework_phase},{resource_phase},); buildRules = (); dependencies = ();')
-project = add('project', f'isa = PBXProject; attributes = {{ LastUpgradeCheck = 2720; }}; buildConfigurationList = {project_configs}; compatibilityVersion = "Xcode 14.0"; developmentRegion = fr; knownRegions = (fr,en,Base,); mainGroup = {main}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; targets = ({target},);')
+target = add('target', f'isa = PBXNativeTarget; name = Aperture; productName = Aperture; productReference = {product}; productType = "com.apple.product-type.application"; buildConfigurationList = {target_configs}; buildPhases = ({source_phase},{framework_phase},{resource_phase},); buildRules = (); dependencies = (); packageProductDependencies = ({core_product},);')
+ios_product = add('ios_product', 'isa = PBXFileReference; explicitFileType = wrapper.application; path = "Aperture-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR;')
+objects[products] = objects[products].replace(f'({product},)', f'({product},{ios_product},)')
+ios_phase = add('ios_sources', f'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = {listing(ios_sources)}; runOnlyForDeploymentPostprocessing = 0;')
+ios_configs = configs('ios:', True, True)
+ios_target = add('ios_target', f'isa = PBXNativeTarget; name = "Aperture-iOS"; productName = "Aperture-iOS"; productReference = {ios_product}; productType = "com.apple.product-type.application"; buildConfigurationList = {ios_configs}; buildPhases = ({ios_phase},{framework_phase},{resource_phase},); buildRules = (); dependencies = (); packageProductDependencies = ({core_product},);')
+project = add('project', f'isa = PBXProject; attributes = {{ LastUpgradeCheck = 2720; }}; buildConfigurationList = {project_configs}; compatibilityVersion = "Xcode 14.0"; developmentRegion = fr; knownRegions = (fr,en,Base,); mainGroup = {main}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; targets = ({target},{ios_target},); packageReferences = ({core_ref},);')
 directory = ROOT / 'Aperture.xcodeproj'
 directory.mkdir(exist_ok=True)
 contents = '\n'.join(f'{key} = {{ {body} }};' for key, body in sorted(objects.items()))
@@ -104,3 +121,6 @@ reference = f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentif
 </Scheme>
 ''')
 print(f'Generated {directory.name}: {len(source_builds)} Swift files, {len(resource_builds)} resources.')
+
+mobile_scheme = (schemes / 'Aperture.xcscheme').read_text().replace(target, ios_target).replace('Aperture.app', 'Aperture-iOS.app').replace('BlueprintName="Aperture"', 'BlueprintName="Aperture-iOS"')
+(schemes / 'Aperture-iOS.xcscheme').write_text(mobile_scheme)

@@ -1,3 +1,4 @@
+import ApertureCore
 import SwiftUI
 
 /// Owned by one signed-in MainView. No timer, polling or cross-account cache.

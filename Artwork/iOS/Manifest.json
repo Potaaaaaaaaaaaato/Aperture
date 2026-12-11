@@ -1,0 +1,453 @@
+{
+  "exports" : [
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPhone-Notifications-40px@2x.png",
+      "pixels" : 40,
+      "points" : 20,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPhone-Notifications-60px@3x.png",
+      "pixels" : 60,
+      "points" : 20,
+      "scale" : 3
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPhone-Reglages-58px@2x.png",
+      "pixels" : 58,
+      "points" : 29,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPhone-Reglages-87px@3x.png",
+      "pixels" : 87,
+      "points" : 29,
+      "scale" : 3
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPhone-Recherche-80px@2x.png",
+      "pixels" : 80,
+      "points" : 40,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPhone-Recherche-120px@3x.png",
+      "pixels" : 120,
+      "points" : 40,
+      "scale" : 3
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPhone-Accueil-120px@2x.png",
+      "pixels" : 120,
+      "points" : 60,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPhone-Accueil-180px@3x.png",
+      "pixels" : 180,
+      "points" : 60,
+      "scale" : 3
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPad-Notifications-20px@1x.png",
+      "pixels" : 20,
+      "points" : 20,
+      "scale" : 1
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPad-Notifications-40px@2x.png",
+      "pixels" : 40,
+      "points" : 20,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPad-Reglages-29px@1x.png",
+      "pixels" : 29,
+      "points" : 29,
+      "scale" : 1
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPad-Reglages-58px@2x.png",
+      "pixels" : 58,
+      "points" : 29,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPad-Recherche-40px@1x.png",
+      "pixels" : 40,
+      "points" : 40,
+      "scale" : 1
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPad-Recherche-80px@2x.png",
+      "pixels" : 80,
+      "points" : 40,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPad-Accueil-76px@1x.png",
+      "pixels" : 76,
+      "points" : 76,
+      "scale" : 1
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPad-Accueil-152px@2x.png",
+      "pixels" : 152,
+      "points" : 76,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/iPad-Pro-Accueil-167px@2x.png",
+      "pixels" : 167,
+      "points" : 83.5,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "standard",
+      "file" : "Exports\/Standard\/App-Store-1024px@1x.png",
+      "pixels" : 1024,
+      "points" : 1024,
+      "scale" : 1
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPhone-Notifications-40px@2x.png",
+      "pixels" : 40,
+      "points" : 20,
+      "scale" : 2
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPhone-Notifications-60px@3x.png",
+      "pixels" : 60,
+      "points" : 20,
+      "scale" : 3
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPhone-Reglages-58px@2x.png",
+      "pixels" : 58,
+      "points" : 29,
+      "scale" : 2
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPhone-Reglages-87px@3x.png",
+      "pixels" : 87,
+      "points" : 29,
+      "scale" : 3
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPhone-Recherche-80px@2x.png",
+      "pixels" : 80,
+      "points" : 40,
+      "scale" : 2
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPhone-Recherche-120px@3x.png",
+      "pixels" : 120,
+      "points" : 40,
+      "scale" : 3
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPhone-Accueil-120px@2x.png",
+      "pixels" : 120,
+      "points" : 60,
+      "scale" : 2
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPhone-Accueil-180px@3x.png",
+      "pixels" : 180,
+      "points" : 60,
+      "scale" : 3
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPad-Notifications-20px@1x.png",
+      "pixels" : 20,
+      "points" : 20,
+      "scale" : 1
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPad-Notifications-40px@2x.png",
+      "pixels" : 40,
+      "points" : 20,
+      "scale" : 2
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPad-Reglages-29px@1x.png",
+      "pixels" : 29,
+      "points" : 29,
+      "scale" : 1
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPad-Reglages-58px@2x.png",
+      "pixels" : 58,
+      "points" : 29,
+      "scale" : 2
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPad-Recherche-40px@1x.png",
+      "pixels" : 40,
+      "points" : 40,
+      "scale" : 1
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPad-Recherche-80px@2x.png",
+      "pixels" : 80,
+      "points" : 40,
+      "scale" : 2
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPad-Accueil-76px@1x.png",
+      "pixels" : 76,
+      "points" : 76,
+      "scale" : 1
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPad-Accueil-152px@2x.png",
+      "pixels" : 152,
+      "points" : 76,
+      "scale" : 2
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/iPad-Pro-Accueil-167px@2x.png",
+      "pixels" : 167,
+      "points" : 83.5,
+      "scale" : 2
+    },
+    {
+      "alpha" : true,
+      "appearance" : "dark",
+      "file" : "Exports\/Sombre\/App-Store-1024px@1x.png",
+      "pixels" : 1024,
+      "points" : 1024,
+      "scale" : 1
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPhone-Notifications-40px@2x.png",
+      "pixels" : 40,
+      "points" : 20,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPhone-Notifications-60px@3x.png",
+      "pixels" : 60,
+      "points" : 20,
+      "scale" : 3
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPhone-Reglages-58px@2x.png",
+      "pixels" : 58,
+      "points" : 29,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPhone-Reglages-87px@3x.png",
+      "pixels" : 87,
+      "points" : 29,
+      "scale" : 3
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPhone-Recherche-80px@2x.png",
+      "pixels" : 80,
+      "points" : 40,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPhone-Recherche-120px@3x.png",
+      "pixels" : 120,
+      "points" : 40,
+      "scale" : 3
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPhone-Accueil-120px@2x.png",
+      "pixels" : 120,
+      "points" : 60,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPhone-Accueil-180px@3x.png",
+      "pixels" : 180,
+      "points" : 60,
+      "scale" : 3
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPad-Notifications-20px@1x.png",
+      "pixels" : 20,
+      "points" : 20,
+      "scale" : 1
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPad-Notifications-40px@2x.png",
+      "pixels" : 40,
+      "points" : 20,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPad-Reglages-29px@1x.png",
+      "pixels" : 29,
+      "points" : 29,
+      "scale" : 1
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPad-Reglages-58px@2x.png",
+      "pixels" : 58,
+      "points" : 29,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPad-Recherche-40px@1x.png",
+      "pixels" : 40,
+      "points" : 40,
+      "scale" : 1
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPad-Recherche-80px@2x.png",
+      "pixels" : 80,
+      "points" : 40,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPad-Accueil-76px@1x.png",
+      "pixels" : 76,
+      "points" : 76,
+      "scale" : 1
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPad-Accueil-152px@2x.png",
+      "pixels" : 152,
+      "points" : 76,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/iPad-Pro-Accueil-167px@2x.png",
+      "pixels" : 167,
+      "points" : 83.5,
+      "scale" : 2
+    },
+    {
+      "alpha" : false,
+      "appearance" : "tinted",
+      "file" : "Exports\/Teintee\/App-Store-1024px@1x.png",
+      "pixels" : 1024,
+      "points" : 1024,
+      "scale" : 1
+    }
+  ],
+  "markWidthAt1024" : 680,
+  "sources" : [
+    {
+      "file" : "Aperture-Icons.xcassets\/Aperture.brandassets\/App Icon - App Store.imagestack\/Front.imagestacklayer\/Content.imageset\/Front-1280x768.png",
+      "sha256" : "SHA256 digest: 10f60df4ab1db3d232eb66197844513aa5b26bf0c6548011549f5fa157bca50b"
+    },
+    {
+      "file" : "Aperture-Icons.xcassets\/Aperture.brandassets\/App Icon - App Store.imagestack\/Back.imagestacklayer\/Content.imageset\/Back-1280x768.png",
+      "sha256" : "SHA256 digest: cd1577f2c933b452daa2dbef927764b6df4a45feba6deeb4e0d68e104c381710"
+    }
+  ],
+  "symbolCrop" : {
+    "height" : 304,
+    "width" : 304,
+    "x" : 488,
+    "y" : 136
+  }
+}

@@ -152,7 +152,7 @@ public actor JellyfinClient {
                 resolvedPreferences.subtitleLanguage = language
             }
         }
-        var body: [String: Any] = ["UserId": session.user.Id, "DeviceProfile": PlaybackProfile.appleTVHD(maxBitrate: preferences.quality.bitrate),
+        var body: [String: Any] = ["UserId": session.user.Id, "DeviceProfile": PlaybackProfile.current(maxBitrate: preferences.quality.bitrate),
             "StartTimeTicks": MediaTime.ticks(seconds: startSeconds), "IsPlayback": true,
             "MaxStreamingBitrate": preferences.quality.bitrate, "MaxWidth": 1920, "MaxHeight": 1080,
             "EnableDirectPlay": true, "EnableDirectStream": true, "EnableTranscoding": true]

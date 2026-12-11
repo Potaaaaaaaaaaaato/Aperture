@@ -1,8 +1,23 @@
+import ApertureCore
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 enum ApertureStyle {
+    #if os(iOS)
+    static let background = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.035, green: 0.035, blue: 0.04, alpha: 1)
+            : .systemBackground
+    })
+    static let surface = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(white: 0.10, alpha: 1) : .secondarySystemBackground
+    })
+    #else
     static let background = Color(red: 0.035, green: 0.035, blue: 0.04)
     static let surface = Color(white: 0.10)
+    #endif
     static let pageInset: CGFloat = 64
     static let sectionGap: CGFloat = 48
     static let posterWidth: CGFloat = 190

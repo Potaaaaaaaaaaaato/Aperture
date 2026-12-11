@@ -1,3 +1,4 @@
+import ApertureCore
 import SwiftUI
 import ImageIO
 
@@ -51,7 +52,7 @@ struct ArtworkView: View {
         .task(id: item.id) {
             image = nil
             guard let url = try? await client.imageURL(item, width: Int(width * 2), backdrop: backdrop) else { return }
-            let session = client.session
+            let session = await client.session
             let loaded = try? await ArtworkCache.shared.load(url: url, client: client, account: session.server.url.absoluteString + session.user.Id, maxPixel: Int(width * 2))
             guard !Task.isCancelled else { return }
             image = loaded

@@ -44,3 +44,41 @@ La vidéo de démonstration `Sources/Aperture/Resources/sample.mp4` est incluse 
 ### Dépendances tierces et redistribution
 
 Le dépôt source ne contient aucun binaire MPVKit ou d’application. L’artefact MPVKit figé porte la mention `nonfree and unredistributable` ; ne pas le redistribuer, ni une application liée, avant résolution de ce point. L’hébergement des sources est distinct de la distribution d’un binaire. Voir les [mentions tierces](../THIRD_PARTY_NOTICES.md) et l’[inventaire des dépendances](../DEPENDENCIES.md).
+
+### Cible iPhone en cours de portage
+
+Le schéma **Aperture-iOS** construit une application native distincte pour iOS/iPadOS **26.0 minimum**. La première interface est conçue pour iPhone ; l’ergonomie iPad reste à adapter. Aucun port macOS ou Mac Catalyst n’est activé.
+
+Les deux cibles lient effectivement le package local **ApertureCore** au lieu de compiler ses fichiers parmi les sources de l’application. Les modèles de lecture et le moteur MPV restent communs ; les vues mobiles sont dans `Sources/Aperture/Mobile`. Le générateur maintient les deux cibles et leurs schémas.
+
+```sh
+python3 Scripts/generate_project.py
+bash Scripts/prepare_mpv.sh
+xcodebuild -project Aperture.xcodeproj -scheme Aperture-iOS \
+  -configuration Debug -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath .build/ios CODE_SIGNING_ALLOWED=NO build
+```
+
+Le script MPVKit conserve désormais les quatre variantes iOS/tvOS, appareil et simulateur, avec la même archive et la même empreinte. Le minimum iOS 26 permet les boutons Liquid Glass natifs. Le profil de lecture iOS garde prudemment les limites SDR/H.264/1080p existantes ; les capacités matérielles iPhone restent à valider.
+
+La première étape mobile met la lecture en pause en quittant l’état actif, après une interruption audio ou le retrait d’une sortie audio. Aucun mode audio en arrière-plan n’est déclaré. PiP, AirPlay et HDR ne sont pas annoncés comme validés.
+
+La variante iOS de l’artefact actuel contient également les mentions FFmpeg nonfree/non redistribuable. Avant toute distribution, il faut reconstruire une dépendance sans configuration nonfree, inventorier les composants effectivement liés et leurs sources/licences, vérifier les obligations de redistribution et revalider la lecture sur chaque plateforme. Changer simplement la mention de licence ou le nom du framework ne résout pas ce problème.
+
+### Icônes iPhone et iPad
+
+La cible Aperture-iOS utilise `Aperture-iOS.appiconset` dans le catalogue
+existant ; la cible tvOS conserve `Aperture.brandassets`. Les masters 1024 pixels
+standard, sombre et teinté sont fournis, et Xcode produit les tailles système.
+Des exports nommés pour iPhone/iPad sont dans `Artwork/iOS`, avec un manifeste
+et un pack `Artwork/Aperture-iOS-icons.zip`.
+
+Le symbole est extrait des calques tvOS déjà présents, sans modification de
+ces fichiers. Pour régénérer les images et le pack sur Mac :
+
+```sh
+swift Scripts/generate_ios_icons.swift
+python3 Scripts/generate_project.py
+python3 Scripts/package_ios_icons.py
+```
