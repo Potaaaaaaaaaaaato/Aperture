@@ -263,7 +263,10 @@ struct DetailView: View {
                                     playback = .jellyfin(content, start: content.resumeSeconds)
                                 }
                                 if content.resumeSeconds > 0 {
-                                    Button("Depuis le début") { playback = .jellyfin(content, start: 0) }
+                                    Button("Depuis le début", systemImage: "arrow.counterclockwise") {
+                                        playback = .jellyfin(content, start: 0)
+                                    }
+                                    .labelStyle(.titleAndIcon)
                                 }
                             }
                             if content.Type == "Movie" || content.Type == "Series" {
@@ -449,7 +452,7 @@ struct SettingsView: View {
                 if let error = app.error { Text(error).font(.callout).foregroundStyle(.secondary) }
             }
             Section("À propos") {
-                Text("Aperture 0.1.1 · Client Jellyfin pour Apple TV").foregroundStyle(.secondary)
+                Text("Aperture \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · Client Jellyfin pour Apple TV").foregroundStyle(.secondary)
                 Button(action: playSample) {
                     Label("Lire la vidéo de démonstration", systemImage: "play.rectangle")
                         .foregroundColor(demoFocused ? .black : .white)
