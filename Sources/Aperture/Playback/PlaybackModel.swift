@@ -46,6 +46,8 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
     @Published var position: Double = 0
     @Published var duration: Double = 0
     @Published var paused = false
+    @Published private(set) var pictureInPictureActive = false
+    @Published private(set) var pictureInPicturePossible = false
     @Published var loading = true
     @Published var error: String?
     @Published var ended = false
@@ -92,6 +94,12 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
         self.preferences = preferences
         self.onPlaybackClosed = request.item == nil ? nil : onPlaybackClosed
         engine.delegate = self
+        #if os(iOS)
+        engine.pictureInPictureAvailabilityChanged = { [weak self] possible in
+            guard let self, !self.closed else { return }
+            self.pictureInPicturePossible = possible
+        }
+        #endif
         self.client = client
         position = request.start
         do {
@@ -467,7 +475,16 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
     func engine(_ engine: TransportEngine, didBecomeTracksReady ready: Bool) {
         if ready { Task { @MainActor [weak self] in self?.refreshTracks(); self?.refreshDiagnostics() } }
     }
-    func engine(_ engine: TransportEngine, didChangePictureInPicture isActive: Bool) { }
+    func engine(_ engine: TransportEngine, didChangePictureInPicture isActive: Bool) {
+        guard !closed else { return }
+        pictureInPictureActive = isActive
+        #if os(iOS)
+        if !isActive, !self.engine.pictureInPictureStopIsRestore,
+           self.engine.isPictureInPictureStopping || UIApplication.shared.applicationState == .background {
+            self.engine.pause()
+        }
+        #endif
+    }
     func engine(_ engine: TransportEngine, didFailWithError message: String) {
         guard !closed else { return }
         error = "La lecture a été interrompue. Vérifiez le média et la connexion au serveur."

@@ -30,9 +30,11 @@ private struct MobilePlayerSession: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var model = PlaybackModel()
     @State private var controls = true
     @State private var hideTask: Task<Void, Never>?
+    @State private var backgroundTask: Task<Void, Never>?
     @State private var scrubbing = false
     @State private var target: Double = 0
     @State private var tracks: TrackKind?
@@ -46,14 +48,20 @@ private struct MobilePlayerSession: View {
                 MobileVideoSurface(layer: model.engine.displayLayer)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
-                    .onTapGesture { controls.toggle(); if controls { reveal() } }
-                if controls || model.paused || model.error != nil {
+                    .onTapGesture { toggleControls() }
+                if (controls || model.error != nil) && !model.pictureInPictureActive {
                     VStack(spacing: 20) {
                         HStack {
                             Button("Fermer", systemImage: "xmark") { model.close(); dismiss() }
                                 .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
                             Text(model.title).font(.headline).lineLimit(2)
                             Spacer()
+                            if model.engine.isPictureInPictureSupported() {
+                                iconButton("Image dans l’image", icon: "pip.enter") {
+                                    model.engine.startPictureInPicture()
+                                }
+                                .disabled(!model.pictureInPicturePossible || model.loading)
+                            }
                         }
                         Spacer()
                         if let error = model.error { Text(error).multilineTextAlignment(.center) }
@@ -97,20 +105,38 @@ private struct MobilePlayerSession: View {
                         }
                     }
                     .padding(20)
-                    .background(LinearGradient(colors: [.black.opacity(0.7), .clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+                    .transition(.opacity)
+                    .background {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { toggleControls() }
+                    }
                     if !landscape {
                         GlassEffectContainer(spacing: 12) { transportControls }
+                            .transition(.opacity)
                     }
                 }
                 if model.loading { ProgressView().allowsHitTesting(false) }
             }
         }
+        .simultaneousGesture(
+            MagnifyGesture()
+                .onChanged { value in
+                    // A small threshold prevents accidental zoom from resting two fingers.
+                    if value.magnification > 1.08 {
+                        model.engine.setZoomedToFill(true)
+                    } else if value.magnification < 0.92 {
+                        model.engine.setZoomedToFill(false)
+                    }
+                }
+        )
         .onChange(of: tracks) { _, kind in
             if kind == nil { reveal() }
         }
         .task {
+            model.engine.setPictureInPictureHostVisible(true)
             await model.open(request, client: client, preferences: app.preferences, onPlaybackClosed: onPlaybackClosed)
-            if scenePhase != .active { model.engine.pause() }
+            if scenePhase == .background { pauseWithoutPictureInPicture() }
             reveal()
         }
         .onChange(of: model.ended) { _, ended in
@@ -120,13 +146,25 @@ private struct MobilePlayerSession: View {
             }
         }
         .onChange(of: model.paused) { _, paused in if paused { reveal() } }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { model.engine.pause() } }
+        .onChange(of: scenePhase) { _, phase in
+            backgroundTask?.cancel()
+            if phase == .background { pauseWithoutPictureInPicture() }
+            else if phase == .active { reveal() }
+        }
+        .onChange(of: model.pictureInPictureActive) { _, active in
+            if active { hideTask?.cancel(); setControlsVisible(false) }
+            else { reveal() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { note in
             if (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
                 model.engine.pause()
             }
         }
-        .onDisappear { hideTask?.cancel(); episodeTask?.cancel(); model.close() }
+        .onDisappear {
+            hideTask?.cancel(); backgroundTask?.cancel(); episodeTask?.cancel()
+            model.engine.setPictureInPictureHostVisible(false)
+            model.close()
+        }
     }
 
     private var landscapeControls: some View {
@@ -290,13 +328,42 @@ private struct MobilePlayerSession: View {
         }
     }
 
+    private func setControlsVisible(_ visible: Bool) {
+        guard controls != visible else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+            controls = visible
+        }
+    }
+
+    private func pauseWithoutPictureInPicture() {
+        // AVKit starts automatic PiP during the foreground/background transition.
+        // Give that handoff time to finish before falling back to a normal pause.
+        backgroundTask?.cancel()
+        backgroundTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled, scenePhase == .background,
+                  !model.engine.isPictureInPictureActive(),
+                  !model.engine.isPictureInPictureStarting else { return }
+            model.engine.pause()
+        }
+    }
+
+    private func toggleControls() {
+        if controls {
+            hideTask?.cancel()
+            setControlsVisible(false)
+        } else {
+            reveal()
+        }
+    }
+
     private func reveal() {
-        controls = true
+        setControlsVisible(true)
         hideTask?.cancel()
         hideTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled, !model.paused, model.error == nil, !scrubbing, tracks == nil else { return }
-            controls = false
+            guard !Task.isCancelled, model.error == nil, !scrubbing, tracks == nil else { return }
+            setControlsVisible(false)
         }
     }
     private func time(_ seconds: Double) -> String {
@@ -315,6 +382,7 @@ private struct MobileVideoSurface: UIViewRepresentable {
             self.video = video
             super.init(frame: .zero)
             backgroundColor = .black
+            clipsToBounds = true
             layer.addSublayer(video)
         }
         required init?(coder: NSCoder) { fatalError("Not supported") }

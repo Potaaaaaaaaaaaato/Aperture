@@ -85,9 +85,12 @@ struct MobileCatalogue: View {
             } else if !home, !favoriteOnly {
                 ToolbarItem(placement: .topBarLeading) { genreMenu }
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Recherche", systemImage: "magnifyingglass") { searching = true }
-                if home {
+            }
+            if home {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Paramètres", systemImage: "gearshape") { settings = true }
                 }
             }
@@ -284,9 +287,31 @@ struct MobileEpisodes: View {
     @StateObject private var model = SeriesEpisodesModel()
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 16) {
-            Picker("Saison", selection: Binding(get: { model.list.selectedSeasonID }, set: { model.select($0) })) {
-                Text("Toutes les saisons").tag(String?.none)
-                ForEach(model.list.seasons) { Text($0.seasonTitle).tag(Optional($0.id)) }
+            if model.list.ready, !model.list.seasons.isEmpty {
+                Menu {
+                    Button { model.select(nil) } label: {
+                        Label("Toutes les saisons", systemImage: model.list.selectedSeasonID == nil ? "checkmark" : "list.bullet")
+                    }
+                    ForEach(model.list.seasons) { season in
+                        Button { model.select(season.id) } label: {
+                            if model.list.selectedSeasonID == season.id {
+                                Label(season.seasonTitle, systemImage: "checkmark")
+                            } else { Text(season.seasonTitle) }
+                        }
+                    }
+                } label: {
+                    HStack {
+                        Text(model.list.selectedSeasonTitle)
+                        Image(systemName: "chevron.down").font(.callout)
+                    }
+                    .foregroundStyle(.primary)
+                }
+                .font(.body)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
+                .controlSize(.regular)
+                .accessibilityLabel("Saison")
+                .accessibilityValue(model.list.selectedSeasonTitle)
             }
             ForEach(model.list.pagination.items) { episode in
                 Button { play(episode) } label: {
@@ -422,7 +447,7 @@ struct MobileSettings: View {
                 Picker("Récapitulatif", selection: $app.preferences.recapSkip) { skipOptions }
                 Picker("Introduction", selection: $app.preferences.introSkip) { skipOptions }
                 Picker("Générique", selection: $app.preferences.outroSkip) { skipOptions }
-                Text("La lecture se met en pause lorsque vous quittez Aperture.")
+                Text("La vidéo continue en image dans l’image lorsque vous quittez Aperture, si votre appareil le permet. Sinon, la lecture se met en pause.")
                 Button("Lire la vidéo de démonstration") { sample = .sample }
             }
             Section("À propos") {
