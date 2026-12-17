@@ -39,6 +39,10 @@ final class AppModel: ObservableObject {
     func login(server: String, username: String, password: String) async throws {
         let address = try ServerAddress(server)
         let result = try await JellyfinClient.authenticate(server: address, username: username, password: password, deviceID: deviceID)
+        try acceptSession(result)
+    }
+
+    func acceptSession(_ result: JellyfinSession) throws {
         try SessionVault.save(result)
         session = result
         preferences = PlaybackPreferenceStore.load(server: result.server, userID: result.user.Id)

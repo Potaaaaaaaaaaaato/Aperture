@@ -357,6 +357,75 @@ final class JellyfinClientTests: XCTestCase {
         await client.close()
     }
 
+    func testQuickConnectAuthorizationUsesAuthenticatedSessionAndBooleanResult() async throws {
+        let client = try client { request in
+            XCTAssertEqual(request.url?.path, "/jellyfin/QuickConnect/Authorize")
+            XCTAssertEqual(request.httpMethod, "POST")
+            let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            XCTAssertEqual(query.first { $0.name == "code" }?.value, "123456")
+            XCTAssertNil(query.first { $0.name == "userId" })
+            XCTAssertTrue(request.value(forHTTPHeaderField: "Authorization")?.contains("Token=") == true)
+            return (200, Data("false".utf8))
+        }
+        let authorized = try await client.authorizeQuickConnect(code: "123456")
+        XCTAssertFalse(authorized)
+        await client.close()
+    }
+
+    func testQuickConnectWaitsForAuthorizationBeforeExchangingSecret() async throws {
+        let server = try ServerAddress("https://example.org/jellyfin")
+        let transport = transport { request in
+            XCTAssertEqual(request.url?.path, "/jellyfin/QuickConnect/Connect")
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first?.value, "fixture-secret")
+            return (200, Data(#"{"Code":"123456","Secret":"fixture-secret","Authenticated":false}"#.utf8))
+        }
+        let result = try await JellyfinClient.completeQuickConnect(server: server, deviceID: "device-1", secret: "fixture-secret", transport: transport)
+        XCTAssertNil(result)
+    }
+
+    func testQuickConnectInitiationAndAuthorizedExchange() async throws {
+        let server = try ServerAddress("https://example.org/jellyfin")
+        var paths = [String]()
+        let transport = transport { request in
+            let path = request.url!.path
+            paths.append(path)
+            XCTAssertTrue(request.value(forHTTPHeaderField: "Authorization")?.contains("DeviceId=\"device-1\"") == true)
+            XCTAssertFalse(request.value(forHTTPHeaderField: "Authorization")?.contains("Token=") == true)
+            if path.hasSuffix("AuthenticateWithQuickConnect") {
+                XCTAssertEqual(request.httpMethod, "POST")
+                return (200, Data(#"{"AccessToken":"quick-token","User":{"Id":"user-1","Name":"Test"}}"#.utf8))
+            }
+            XCTAssertEqual(request.httpMethod, path.hasSuffix("Initiate") ? "POST" : "GET")
+            return (200, Data(#"{"Code":"123456","Secret":"fixture-secret","Authenticated":true}"#.utf8))
+        }
+        let request = try await JellyfinClient.beginQuickConnect(server: server, deviceID: "device-1", transport: transport)
+        XCTAssertEqual(request.Code, "123456")
+        let session = try await JellyfinClient.completeQuickConnect(server: server, deviceID: "device-1", secret: request.Secret, transport: transport)
+        XCTAssertEqual(session?.token, "quick-token")
+        XCTAssertEqual(paths, ["/jellyfin/QuickConnect/Initiate", "/jellyfin/QuickConnect/Connect", "/jellyfin/Users/AuthenticateWithQuickConnect"])
+    }
+
+    func testSignIn403PreservesReasonWithoutCredentials() async throws {
+        for body in [#"{"Message":"Session limit reached for Test; password fixture"}"#, "Session limit reached for Test; password fixture"] {
+            let transport = transport { _ in (403, Data(body.utf8)) }
+            do {
+                _ = try await JellyfinClient.authenticate(server: ServerAddress("https://example.org"), username: "Test", password: "fixture", deviceID: "device-1", transport: transport)
+                XCTFail("Expected refused sign-in")
+            } catch {
+                XCTAssertEqual(error as? ApertureError, .signInForbidden("Session limit reached for [masqué]; password [masqué]"))
+            }
+        }
+    }
+
+    func testSignIn403DoesNotDisplayHTML() async throws {
+        let transport = transport { _ in (403, Data("<html>private proxy page</html>".utf8)) }
+        do {
+            _ = try await JellyfinClient.authenticate(server: ServerAddress("https://example.org"), username: "Test", password: "fixture", deviceID: "device-1", transport: transport)
+            XCTFail("Expected refused sign-in")
+        } catch { XCTAssertEqual(error as? ApertureError, .http(403)) }
+    }
+
     func testPasswordSignInKeepsCredentialsExactAndDoesNotSendAnOldToken() async throws {
         let password = " Fixture+Päss\"word "
         let transport = transport { request in

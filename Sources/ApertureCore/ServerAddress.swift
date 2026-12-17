@@ -2,6 +2,7 @@ import Foundation
 
 public enum ApertureError: Error, LocalizedError, Equatable {
     case invalidServer, invalidResponse, unauthorized, signInRejected, http(Int), incompatibleMedia, unsafeURL
+    case signInForbidden(String)
 
     public var errorDescription: String? {
         switch self {
@@ -9,6 +10,7 @@ public enum ApertureError: Error, LocalizedError, Equatable {
         case .invalidResponse: return "La réponse du serveur est incomplète ou illisible."
         case .unauthorized: return "Le serveur refuse l’accès à cette session. Reconnectez-vous si le problème persiste."
         case .signInRejected: return "Le serveur n’a pas accepté la connexion. Vérifiez le compte et l’adresse du serveur."
+        case .signInForbidden(let reason): return "Connexion refusée (403). Motif du serveur : \(reason)"
         case .http(let code): return "Le serveur a répondu avec une erreur (\(code))."
         case .incompatibleMedia: return "Aucun flux compatible n’est disponible. Le serveur doit autoriser le transcodage pour ce média."
         case .unsafeURL: return "Le serveur a proposé une adresse de lecture extérieure à cette connexion."

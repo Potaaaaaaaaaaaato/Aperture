@@ -43,6 +43,8 @@ private struct MobilePlayerSession: View {
     var body: some View {
         GeometryReader { geometry in
             let landscape = geometry.size.width > geometry.size.height
+            // Keep transport on the image on iPad and in narrow landscape windows.
+            let bottomTransport = landscape && UIDevice.current.userInterfaceIdiom != .pad && geometry.size.width >= 700
             ZStack {
                 Color.black.ignoresSafeArea()
                 MobileVideoSurface(layer: model.engine.displayLayer)
@@ -62,6 +64,15 @@ private struct MobilePlayerSession: View {
                                 }
                                 .disabled(!model.pictureInPicturePossible || model.loading)
                             }
+                        }
+                        if app.preferences.showDiagnostics, !model.diagnosticLines.isEmpty {
+                            Text(model.diagnosticLines.joined(separator: "\n"))
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.white)
+                                .padding(12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 12))
+                                .allowsHitTesting(false)
                         }
                         Spacer()
                         if let error = model.error { Text(error).multilineTextAlignment(.center) }
@@ -96,7 +107,7 @@ private struct MobilePlayerSession: View {
                             HStack {
                                 Text(time(scrubbing ? target : model.position)); Spacer(); Text(time(model.duration))
                             }.font(.caption.monospacedDigit())
-                            if landscape {
+                            if bottomTransport {
                                 landscapeControls
                             } else {
                                 GlassEffectContainer(spacing: 12) { sideControls }
@@ -104,14 +115,16 @@ private struct MobilePlayerSession: View {
                             }
                         }
                     }
-                    .padding(20)
+                    .padding(UIDevice.current.userInterfaceIdiom == .pad ? 28 : 20)
+                    .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .pad ? 1100 : .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .transition(.opacity)
                     .background {
                         Color.clear
                             .contentShape(Rectangle())
                             .onTapGesture { toggleControls() }
                     }
-                    if !landscape {
+                    if !bottomTransport {
                         GlassEffectContainer(spacing: 12) { transportControls }
                             .transition(.opacity)
                     }
