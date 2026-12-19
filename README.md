@@ -6,16 +6,10 @@
 
 Vos films, vos séries, votre bibliothèque — à portée de main. Avec Aperture, retrouvez votre collection Jellyfin dans une interface claire et aérée, avec des commandes pensées pour le tactile. Parcourez votre bibliothèque, choisissez votre programme et reprenez votre séance là où vous l’aviez laissée.
 
-<table>
-  <tr>
-    <th>iPad</th>
-    <th>iPhone</th>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><img src="docs/images/ios/accueil-ipad.PNG" alt="Accueil d’Aperture sur iPad" height="300"></td>
-    <td align="center" valign="top"><img src="docs/images/ios/accueil-iphone.PNG" alt="Accueil d’Aperture sur iPhone" height="300"></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/images/ios/accueil-ipad.PNG" alt="Accueil d’Aperture sur iPad" height="300">
+  <img src="docs/images/ios/accueil-iphone.PNG" alt="Accueil d’Aperture sur iPhone" height="300">
+</p>
 
 ## Votre bibliothèque trouve sa place sur chaque écran
 
@@ -29,16 +23,10 @@ Sur iPhone, votre bibliothèque vous accompagne dans une interface compacte. Sur
 - **Explorez une série entière.** Choisissez une saison, parcourez ses épisodes et lancez la lecture.
 - **Organisez votre accueil.** Un appui long sur une carte donne accès aux actions vu/non vu, favoris et masquage de l’accueil. Le masquage reste local à Aperture et ne supprime aucun média de votre serveur.
 
-<table>
-  <tr>
-    <th>iPad</th>
-    <th>iPhone</th>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><img src="docs/images/ios/fiche-film-ipad.PNG" alt="Fiche d’un film dans Aperture sur iPad" height="300"></td>
-    <td align="center" valign="top"><img src="docs/images/ios/fiche-film-iphone.PNG" alt="Fiche d’un film dans Aperture sur iPhone" height="300"></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/images/ios/fiche-film-ipad.PNG" alt="Fiche d’un film dans Aperture sur iPad" height="300">
+  <img src="docs/images/ios/fiche-film-iphone.PNG" alt="Fiche d’un film dans Aperture sur iPhone" height="300">
+</p>
 
 ![Saisons et épisodes d’une série sur iPad](docs/images/ios/serie-eisodes-ipad.PNG)
 
