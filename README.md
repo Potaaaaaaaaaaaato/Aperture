@@ -1,83 +1,105 @@
-# Aperture
+# Aperture pour iPhone et iPad
 
 ## Votre cinéma. Réinventé.
 
-**Une expérience Jellyfin native pour Apple TV.**
+**Une expérience Jellyfin native pour iPhone et iPad.**
 
-Vos films, vos séries, votre bibliothèque — pensés pour le grand écran. Avec Aperture, retrouvez votre collection Jellyfin sur Apple TV dans une interface claire et aérée, avec des commandes conçues pour la Siri Remote. Parcourez votre bibliothèque, choisissez votre programme et reprenez votre séance là où vous l’aviez laissée.
+Vos films, vos séries, votre bibliothèque — à portée de main. Avec Aperture, retrouvez votre collection Jellyfin dans une interface claire et aérée, avec des commandes pensées pour le tactile. Parcourez votre bibliothèque, choisissez votre programme et reprenez votre séance là où vous l’aviez laissée.
 
-![Icône d'Aperture sur l'Apple TV](docs/images/home.png)
+<table>
+  <tr>
+    <th>iPad</th>
+    <th>iPhone</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/images/ios/accueil-ipad.PNG" alt="Accueil d’Aperture sur iPad" height="300"></td>
+    <td align="center" valign="top"><img src="docs/images/ios/accueil-iphone.PNG" alt="Accueil d’Aperture sur iPhone" height="300"></td>
+  </tr>
+</table>
 
-## Portage iPhone — branche `port/ios`
+## Votre bibliothèque trouve sa place sur chaque écran
 
-Cette branche ajoute une première version native pour **iPhone sous iOS 26 minimum**, en Swift et SwiftUI, tout en conservant la cible Apple TV. Elle comprend la connexion Jellyfin, l’accueil et la reprise, les films, séries et favoris, la recherche, les fiches et les épisodes paginés, ainsi qu’un lecteur tactile en portrait et paysage. Les boutons Liquid Glass et les modes clair, sombre ou système sont intégrés ; les icônes iPhone et iPad reprennent l’identité monochrome d’Aperture.
+Aperture se connecte à votre serveur Jellyfin pour vous permettre d’explorer vos films et séries. L’application ne fournit ni catalogue ni films ou séries : vos contenus proviennent de votre serveur.
 
-Dans Xcode, choisissez le schéma **Aperture-iOS** et un simulateur iPhone installé. Les instructions détaillées figurent dans le [guide de compilation](docs/BUILDING.md). La version iOS de ce lot est **0.2.0 (build 3)**.
+Sur iPhone, votre bibliothèque vous accompagne dans une interface compacte. Sur iPad, les affiches profitent du grand écran, la navigation prend place en haut et les fiches présentent leurs informations côte à côte lorsque l’espace le permet. Les deux appareils partagent les mêmes fonctionnalités et préférences de lecture disponibles ; les réglages restent propres à chaque appareil.
 
-L’interface iPad reste à adapter. Les essais sur simulateur ne valident pas les performances, l’autonomie ou le décodage matériel d’un iPhone physique. PiP, AirPlay et HDR restent à valider. Aucun binaire n’est fourni : la dépendance MPVKit actuelle doit être rendue redistribuable avant diffusion d’une application compilée.
-
-Les captures ci-dessous présentent la version Apple TV.
-
-## Votre bibliothèque trouve sa place sur Apple TV
-
-Aperture se connecte à votre serveur Jellyfin pour vous permettre d’explorer les films et séries que vous possédez déjà. L’application ne fournit ni catalogue ni films ou séries : vos contenus proviennent de votre serveur.
-
-Son interface met les affiches et votre bibliothèque au premier plan, avec une navigation familière et de l’espace pour chaque titre.
-
-- **Trouvez votre prochain programme.** Parcourez les films et séries, choisissez un genre ou recherchez un titre.
+- **Trouvez votre prochain programme.** Parcourez les films et séries, choisissez un genre ou recherchez un titre. La recherche s’adapte à la rubrique consultée, y compris vos favoris.
 - **Reprenez votre séance.** Retrouvez vos films et épisodes en cours dans Reprendre, avec une progression enregistrée sur Jellyfin.
 - **Gardez vos favoris à portée de main.** Retrouvez vos films et séries préférés au même endroit, avec des favoris synchronisés avec votre compte Jellyfin.
 - **Explorez une série entière.** Choisissez une saison, parcourez ses épisodes et lancez la lecture.
+- **Organisez votre accueil.** Un appui long sur une carte donne accès aux actions vu/non vu, favoris et masquage de l’accueil. Le masquage reste local à Aperture et ne supprime aucun média de votre serveur.
 
-![Page d'accueil d'Aperture](docs/images/accueil.png)
+<table>
+  <tr>
+    <th>iPad</th>
+    <th>iPhone</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/images/ios/fiche-film-ipad.PNG" alt="Fiche d’un film dans Aperture sur iPad" height="300"></td>
+    <td align="center" valign="top"><img src="docs/images/ios/fiche-film-iphone.PNG" alt="Fiche d’un film dans Aperture sur iPhone" height="300"></td>
+  </tr>
+</table>
 
-![Fiche d’un film dans Aperture](docs/images/fiche-contenu.png)
+![Saisons et épisodes d’une série sur iPad](docs/images/ios/serie-eisodes-ipad.PNG)
 
 ## Installez-vous. Lancez votre séance.
 
-Le lecteur garde l’essentiel à portée de main : lecture, pause, retour ou avance, choix de la piste audio et des sous-titres. Définissez vos langues préférées et la taille des sous-titres texte selon vos habitudes.
+Le lecteur garde l’essentiel à portée de main : lecture, pause, retour ou avance de 15 secondes, barre de progression tactile, choix de la piste audio et des sous-titres.
 
-Vous pouvez activer l’enchaînement automatique des épisodes ou passer les introductions, récapitulatifs et génériques lorsque votre serveur fournit les repères nécessaires. Ces options restent votre choix ; l’enchaînement automatique est désactivé par défaut.
+Un double toucher à gauche de la vidéo recule de 15 secondes ; à droite, il avance de 15 secondes. Répétez les doubles touchers pour cumuler les sauts : trois doubles touchers correspondent à 45 secondes. Un indicateur affiche le déplacement demandé.
 
-![Commandes de lecture d’Aperture](docs/images/lecteur.png)
+Regardez vos contenus en portrait ou en paysage. Écartez deux doigts pour remplir l’écran en rognant les bords de l’image ; rapprochez-les pour retrouver l’image entière. Un toucher sur la vidéo affiche ou masque les commandes, même en pause. Elles s’effacent aussi après quelques secondes d’inactivité.
 
-## Conçu en pensant à l’Apple TV
+Définissez vos langues préférées et la taille des sous-titres texte selon vos habitudes. Vous pouvez activer l’enchaînement automatique des épisodes ou passer les introductions, récapitulatifs et génériques lorsque votre serveur fournit les repères nécessaires. Ces options restent votre choix ; l’enchaînement automatique est désactivé par défaut.
 
-**Un excellent logiciel ne devrait pas nécessiter le matériel dernier cri.**
+Sur les appareils compatibles, le Picture in Picture permet de poursuivre la lecture dans une fenêtre flottante. Un bouton dédié apparaît lorsque le système le permet.
 
-L’Apple TV est l’appareil de référence pour le développement et les tests d’Aperture. La priorité : une interface simple, une navigation réactive et une utilisation attentive des ressources.
+![Lecteur d’Aperture sur iPad avec ses commandes](docs/images/ios/lecteur-ipad.PNG)
 
-Aperture est développé spécialement pour tvOS en Swift et SwiftUI, avec les composants d’interface natifs d’Apple. Les performances sont une priorité de conception, sans promettre une lecture identique pour tous les fichiers : votre Apple TV, votre réseau, vos médias et votre serveur Jellyfin y contribuent également.
+![Lecteur d’Aperture sur iPhone avec ses commandes](docs/images/ios/lecteur-iphone.PNG)
+
+## Conçu en pensant à l’iPhone et à l’iPad
+
+Aperture est développé en Swift et SwiftUI, avec les composants d’interface natifs d’Apple et des boutons Liquid Glass. Les grilles, les fiches et les commandes s’adaptent à l’espace disponible. Choisissez une apparence claire, sombre ou suivant le réglage de votre appareil.
+
+La priorité : une interface simple, une navigation réactive et une utilisation attentive des ressources. La lecture dépend aussi de votre appareil, de votre réseau, de vos médias et de votre serveur Jellyfin.
+
+Connectez-vous avec votre compte Jellyfin ou utilisez la connexion rapide si votre serveur l’autorise. Depuis les paramètres, vous pouvez également autoriser une autre application Jellyfin à l’aide de son code de connexion rapide.
+
+![Paramètres d’Aperture sur iPad](docs/images/ios/parametres-ipad.PNG)
 
 ## Installation
 
-Aperture est en développement actif. Ce dépôt fournit actuellement le code source, plutôt qu’une application prête à installer. L’installation de cette version nécessite un Mac et Xcode.
+Aperture est en développement actif. Cette version est fournie sous forme de code source ; aucune IPA prête à installer n’est proposée ici. L’installation pour un usage local nécessite un Mac et Xcode.
 
 ### Ce qu’il vous faut
 
-- Une Apple TV sous **tvOS 26.0 minimum**, ou un simulateur Apple TV
-- Un Mac avec **Xcode** et ses outils tvOS. Cette version a été compilée avec **Xcode 27.2**
-- **Python 3** et une connexion Internet pour préparer la dépendance du lecteur vidéo
-- Votre propre compte de signature Apple pour installer l’application sur une Apple TV
-- Un **serveur Jellyfin** accessible et un compte autorisé à lire vos médias
+- Un iPhone sous **iOS 26.0 minimum**, un iPad sous **iPadOS 26.0 minimum**, ou un simulateur compatible.
+- Un Mac avec **Xcode** et les outils iOS. Le projet a été compilé avec **Xcode 27.2** ; les versions antérieures n’ont pas été vérifiées.
+- **Python 3** et une connexion Internet pour préparer la dépendance du lecteur vidéo.
+- Votre propre compte de signature Apple pour installer l’application sur un appareil.
+- Un **serveur Jellyfin** accessible et un compte autorisé à lire vos médias.
 
 ### Installer avec Xcode
 
-1. Téléchargez ce dépôt ou clonez-le sur votre Mac.
-2. Ouvrez Terminal dans le dossier du projet téléchargé et lancez :
+1. Récupérez les sources de la branche **`port/ios`**, commune à l’iPhone et à l’iPad. Depuis Terminal :
 
    ```sh
+   git clone --branch port/ios --single-branch https://github.com/Potaaaaaaaaaaaato/Aperture.git
+   cd Aperture
    bash Scripts/prepare_mpv.sh
    open Aperture.xcodeproj
    ```
 
-3. Dans Xcode, sélectionnez **Aperture**, puis ouvrez **Signing & Capabilities**. Choisissez votre propre **Team** et un **Bundle Identifier** unique.
-4. Jumelez votre Apple TV avec Xcode, sélectionnez-la comme destination, puis choisissez **Run**. Pour découvrir l’interface sur votre Mac, sélectionnez plutôt un simulateur Apple TV.
-5. Ouvrez Aperture sur votre Apple TV, saisissez l’adresse de votre serveur Jellyfin et connectez-vous avec votre compte Jellyfin.
+2. Dans Xcode, choisissez le schéma **Aperture-iOS**. Sélectionnez la cible **Aperture-iOS**, puis ouvrez **Signing & Capabilities**. Choisissez votre propre **Team** et un **Bundle Identifier** unique.
+3. Connectez votre iPhone ou votre iPad au Mac et sélectionnez-le comme destination, puis choisissez **Run**. Pour découvrir l’interface sur votre Mac, sélectionnez plutôt un simulateur iPhone ou iPad. Activez le mode développeur sur l’appareil si le système le demande.
+4. Ouvrez Aperture, saisissez l’adresse de votre serveur Jellyfin et connectez-vous avec votre compte ou par connexion rapide.
 
-L’interface de l’application est actuellement en français. Les formats de lecture disponibles et certaines options audio ou de sous-titres dépendent de vos médias et de votre serveur.
+L’interface est actuellement en français. Vous pouvez aussi découvrir le lecteur sans serveur avec la vidéo de démonstration accessible depuis l’écran de connexion ou les paramètres.
 
-Pour les commandes détaillées, les notes de compilation et les restrictions de redistribution de la dépendance vidéo, consultez le [guide de compilation](docs/BUILDING.md).
+Les formats disponibles et certaines options audio ou de sous-titres dépendent de vos médias et de votre serveur. Consultez le [guide de compilation](docs/BUILDING.md) pour les détails techniques.
+
+La dépendance vidéo actuelle présente des restrictions de redistribution : ne redistribuez pas son binaire ni une application liée avant leur résolution. Les détails figurent dans le [guide de compilation](docs/BUILDING.md#dépendances-tierces-et-redistribution) et l’[inventaire des dépendances](DEPENDENCIES.md).
 
 ## Un projet indépendant
 
