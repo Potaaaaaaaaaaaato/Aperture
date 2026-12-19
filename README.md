@@ -8,7 +8,6 @@ Vos films, vos séries, votre bibliothèque — à portée de main. Avec Apertur
 
 <p align="center">
   <img src="docs/images/ios/accueil-ipad.PNG" alt="Accueil d’Aperture sur iPad" height="300">
-  <img src="docs/images/ios/accueil-iphone.PNG" alt="Accueil d’Aperture sur iPhone" height="300">
 </p>
 
 ## Votre bibliothèque trouve sa place sur chaque écran
@@ -25,10 +24,11 @@ Sur iPhone, votre bibliothèque vous accompagne dans une interface compacte. Sur
 
 <p align="center">
   <img src="docs/images/ios/fiche-film-ipad.PNG" alt="Fiche d’un film dans Aperture sur iPad" height="300">
-  <img src="docs/images/ios/fiche-film-iphone.PNG" alt="Fiche d’un film dans Aperture sur iPhone" height="300">
 </p>
 
-![Saisons et épisodes d’une série sur iPad](docs/images/ios/serie-eisodes-ipad.PNG)
+<p align="center">
+  <img src="docs/images/ios/serie-eisodes-ipad.PNG" alt="Saisons et épisodes d’une série sur iPad" height="300">
+</p>
 
 ## Installez-vous. Lancez votre séance.
 
@@ -43,8 +43,6 @@ Définissez vos langues préférées et la taille des sous-titres texte selon vo
 Sur les appareils compatibles, le Picture in Picture permet de poursuivre la lecture dans une fenêtre flottante. Un bouton dédié apparaît lorsque le système le permet.
 
 ![Lecteur d’Aperture sur iPad avec ses commandes](docs/images/ios/lecteur-ipad.PNG)
-
-![Lecteur d’Aperture sur iPhone avec ses commandes](docs/images/ios/lecteur-iphone.PNG)
 
 ## Conçu en pensant à l’iPhone et à l’iPad
 
