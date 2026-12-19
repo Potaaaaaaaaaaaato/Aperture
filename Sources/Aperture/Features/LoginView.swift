@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LoginView: View {
-    private enum Field: Hashable { case server, username, password, connect, sample }
+    private enum Field: Hashable { case server, username, password, connect, quick, sample }
     @EnvironmentObject private var app: AppModel
     @State private var server = ""
     @State private var username = ""
@@ -9,6 +9,7 @@ struct LoginView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var task: Task<Void, Never>?
+    @State private var quickConnect = false
     @State private var sample: PlaybackRequest?
     @FocusState private var focused: Field?
 
@@ -49,10 +50,19 @@ struct LoginView: View {
                 }
                 .disabled(busy || server.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || username.isEmpty)
                 .focused($focused, equals: .connect)
+                Button { quickConnect = true } label: {
+                    Label("Connexion rapide Jellyfin", systemImage: "key.horizontal")
+                        .frame(maxWidth: .infinity)
+                }
+                .disabled(server.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .focused($focused, equals: .quick)
                 Text("Connectez votre serveur Jellyfin pour retrouver vos films et vos séries.")
                     .font(.callout).foregroundStyle(.secondary)
-                Button("Découvrir le lecteur", systemImage: "play.rectangle") { sample = .sample }
-                    .focused($focused, equals: .sample)
+                Button { sample = .sample } label: {
+                    Label("Découvrir le lecteur", systemImage: "play.rectangle")
+                        .frame(maxWidth: .infinity)
+                }
+                .focused($focused, equals: .sample)
             }
             .frame(width: 560)
             .disabled(busy)
@@ -60,6 +70,9 @@ struct LoginView: View {
         .padding(90)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ApertureStyle.background)
+        .sheet(isPresented: $quickConnect, onDismiss: { focused = .quick }) {
+            QuickConnectLoginView(server: server)
+        }
         .onDisappear { task?.cancel(); password = "" }
         .fullScreenCover(item: $sample, onDismiss: { focused = .sample }) { request in PlayerScreen(request: request) }
     }

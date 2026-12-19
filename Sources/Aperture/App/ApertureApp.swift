@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct ApertureApp: App {
+    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .dark
     @StateObject private var model = AppModel()
 
     var body: some Scene {
@@ -12,8 +13,7 @@ struct ApertureApp: App {
                 else { LoginView() }
             }
             .environmentObject(model)
-            .preferredColorScheme(.dark)
-            .tint(.white)
+            .preferredColorScheme(appearance.colorScheme)
             .background(ApertureStyle.background)
             .task { await model.restore() }
         }

@@ -501,6 +501,8 @@ struct PlayerScreen: View {
             currentRequest = episode
         }
         .id(currentRequest.id)
+        .preferredColorScheme(.dark)
+        .tint(.white)
     }
 }
 

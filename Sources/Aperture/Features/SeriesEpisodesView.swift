@@ -77,7 +77,7 @@ struct SeriesEpisodesView: View {
                             Text(model.list.selectedSeasonTitle)
                             Image(systemName: "chevron.down").font(.callout)
                         }
-                        .foregroundColor(seasonFocused ? .black : .white)
+                        .foregroundColor(seasonFocused ? .black : Color.primary)
                     }
                     .focused($seasonFocused)
                     .accessibilityLabel("Saison")
@@ -163,7 +163,7 @@ private struct EpisodeRow: View {
                     Text("\(ticks / 600_000_000) min").font(.callout).opacity(0.65)
                 }
             }
-            .foregroundColor(focused ? .black : .white)
+            .foregroundColor(focused ? .black : Color.primary)
             .frame(maxWidth: .infinity, alignment: .leading).padding(10)
         }
         .focused($focused)

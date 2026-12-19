@@ -225,7 +225,7 @@ struct PosterCard: View {
 struct PosterButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
             .padding(8)
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
@@ -256,7 +256,6 @@ struct DetailView: View {
                             if let rating = content.OfficialRating { Text(rating) }
                             if let ticks = content.RunTimeTicks { Text("\(ticks / 600_000_000) min") }
                         }.font(.callout).foregroundStyle(.secondary)
-                        if let overview = content.Overview { Text(overview).font(.body).foregroundStyle(.secondary).lineLimit(7) }
                         HStack(spacing: 25) {
                             if content.Type != "Series" {
                                 Button(content.resumeSeconds > 0 ? "Reprendre" : "Lecture", systemImage: "play.fill") {
@@ -274,6 +273,9 @@ struct DetailView: View {
                             }
                         }
                         .padding(.top, 12)
+                        if let overview = content.Overview, !overview.isEmpty {
+                            InlineOverview(text: overview)
+                        }
                         if let favoriteError { Text(favoriteError).font(.callout).foregroundStyle(.secondary) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -383,12 +385,13 @@ struct SearchView: View {
 }
 
 struct SettingsView: View {
+    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .dark
     @EnvironmentObject private var app: AppModel
     let playSample: () -> Void
     @State private var confirmLogout = false
 
     private enum Choice: String, Identifiable {
-        case audio, subtitleLanguage, subtitleMode, subtitleSize, recap, intro, outro, quality
+        case appearance, audio, subtitleLanguage, subtitleMode, subtitleSize, recap, intro, outro, quality
         var id: String { rawValue }
     }
     @State private var choice: Choice?
@@ -401,11 +404,11 @@ struct SettingsView: View {
     private func choiceRow(_ title: String, value: String, choice: Choice) -> some View {
         Button { self.choice = choice } label: {
             HStack {
-                Text(title).foregroundColor(focusedChoice == choice ? .black : .white)
+                Text(title).foregroundColor(focusedChoice == choice ? .black : Color.primary)
                 Spacer()
-                Text(value).foregroundColor(focusedChoice == choice ? .black.opacity(0.65) : .white.opacity(0.6))
+                Text(value).foregroundColor(focusedChoice == choice ? .black.opacity(0.65) : Color.primary.opacity(0.6))
                 Image(systemName: "chevron.right").font(.callout)
-                    .foregroundColor(focusedChoice == choice ? .black.opacity(0.65) : .white.opacity(0.6))
+                    .foregroundColor(focusedChoice == choice ? .black.opacity(0.65) : Color.primary.opacity(0.6))
             }
         }
         .focused($focusedChoice, equals: choice)
@@ -413,6 +416,9 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section("Apparence") {
+                choiceRow("Thème", value: appearance.label, choice: .appearance)
+            }
             Section {
                 choiceRow("Langue audio préférée", value: languageLabel(app.preferences.audioLanguage), choice: .audio)
                 choiceRow("Débit maximal", value: app.preferences.quality.label, choice: .quality)
@@ -446,16 +452,23 @@ struct SettingsView: View {
                     LabeledContent("Serveur", value: session.server.url.host ?? "Serveur Jellyfin")
                 }
                 Button { confirmLogout = true } label: {
-                    Text("Se déconnecter").foregroundColor(logoutFocused ? .black : .white)
+                    Text("Se déconnecter").foregroundColor(logoutFocused ? .black : Color.primary)
                 }
                 .focused($logoutFocused)
                 if let error = app.error { Text(error).font(.callout).foregroundStyle(.secondary) }
+            }
+            if let client = app.client {
+                Section("Connexion rapide") {
+                    NavigationLink("Connecter une autre application") {
+                        AuthorizeQuickConnectView(client: client)
+                    }
+                }
             }
             Section("À propos") {
                 Text("Aperture \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · Client Jellyfin pour Apple TV").foregroundStyle(.secondary)
                 Button(action: playSample) {
                     Label("Lire la vidéo de démonstration", systemImage: "play.rectangle")
-                        .foregroundColor(demoFocused ? .black : .white)
+                        .foregroundColor(demoFocused ? .black : Color.primary)
                 }
                 .focused($demoFocused)
             }
@@ -463,6 +476,8 @@ struct SettingsView: View {
         .background(ApertureStyle.background)
         .sheet(item: $choice) { selection in
             switch selection {
+            case .appearance:
+                SettingsChoiceSheet(title: "Thème", options: AppAppearance.allCases.map { ($0, $0.label) }, selection: $appearance)
             case .audio:
                 SettingsChoiceSheet(title: "Langue audio préférée", options: languages, selection: $app.preferences.audioLanguage)
             case .subtitleLanguage:
@@ -508,9 +523,12 @@ private struct SettingsChoiceSheet<Value: Hashable>: View {
                     .accessibilityValue(selection == option.0 ? "Sélectionné" : "")
                 }
             }
+            .scrollClipDisabled()
             Button("Terminé") { dismiss() }.padding(.bottom, 30)
         }
+        .padding(.horizontal, 40)
         .frame(width: 900, height: 720)
+        .padding(.horizontal, 20)
         .onExitCommand { dismiss() }
     }
 }
@@ -523,14 +541,53 @@ private struct SettingsToggleRow: View {
     var body: some View {
         Button { isOn.toggle() } label: {
             HStack {
-                Text(title).foregroundColor(focused ? .black : .white)
+                Text(title).foregroundColor(focused ? .black : Color.primary)
                 Spacer()
                 Text(isOn ? "Activé" : "Désactivé")
-                    .foregroundColor(focused ? .black.opacity(0.65) : .white.opacity(0.6))
+                    .foregroundColor(focused ? .black.opacity(0.65) : Color.primary.opacity(0.6))
             }
         }
         .focused($focused)
         .accessibilityValue(isOn ? "Activé" : "Désactivé")
         .accessibilityHint("Appuyez pour changer ce réglage")
+    }
+}
+
+/// Keep the entire synopsis in the detail page. Short focus targets let the
+/// native tvOS scroll view reveal every part with the Siri Remote, even when
+/// Jellyfin supplies a single paragraph taller than the screen.
+private struct InlineOverview: View {
+    let text: String
+
+    private var paragraphs: [[String]] {
+        text.components(separatedBy: .newlines).filter { !$0.isEmpty }.map { paragraph in
+            var chunks: [String] = []
+            var remainder = paragraph[...]
+            while remainder.count > 420 {
+                let limit = remainder.index(remainder.startIndex, offsetBy: 420)
+                let end = remainder[..<limit].lastIndex(where: { $0.isWhitespace }) ?? limit
+                chunks.append(String(remainder[..<end]))
+                remainder = remainder[end...].drop(while: { $0.isWhitespace })
+            }
+            if !remainder.isEmpty { chunks.append(String(remainder)) }
+            return chunks
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, chunks in
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(chunks.enumerated()), id: \.offset) { _, chunk in
+                        Text(chunk)
+                            .font(.body).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .focusable()
+                            .focusEffectDisabled()
+                    }
+                }
+            }
+        }
     }
 }

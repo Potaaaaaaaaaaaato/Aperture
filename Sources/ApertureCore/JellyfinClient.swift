@@ -35,11 +35,78 @@ public actor JellyfinClient {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["Username": username, "Pw": password])
         let (data, response) = try await transport.data(for: request)
+        if (response as? HTTPURLResponse)?.statusCode == 403,
+           let reason = signInFailureReason(data, username: username, password: password) {
+            throw ApertureError.signInForbidden(reason)
+        }
         do { try check(response) }
         catch ApertureError.unauthorized { throw ApertureError.signInRejected }
         let result = try JSONDecoder().decode(AuthenticationResult.self, from: data)
         guard let token = result.AccessToken, !token.isEmpty, let user = result.User, !user.Id.isEmpty else { throw ApertureError.invalidResponse }
         return JellyfinSession(server: server, token: token, user: user, deviceID: deviceID)
+    }
+
+    public struct QuickConnectRequest: Decodable, Sendable {
+        public let Code: String
+        public let Secret: String
+        public let Authenticated: Bool
+    }
+
+    public static func beginQuickConnect(server: ServerAddress, deviceID: String, transport: URLSession? = nil) async throws -> QuickConnectRequest {
+        let data = try await quickConnectRequest(server: server, deviceID: deviceID, path: "QuickConnect/Initiate", body: [:], transport: transport)
+        let result = try JSONDecoder().decode(QuickConnectRequest.self, from: data)
+        guard !result.Code.isEmpty, !result.Secret.isEmpty else { throw ApertureError.invalidResponse }
+        return result
+    }
+
+    public static func completeQuickConnect(server: ServerAddress, deviceID: String, secret: String, transport: URLSession? = nil) async throws -> JellyfinSession? {
+        let stateData = try await quickConnectRequest(server: server, deviceID: deviceID, path: "QuickConnect/Connect", query: [URLQueryItem(name: "secret", value: secret)], transport: transport)
+        let state = try JSONDecoder().decode(QuickConnectRequest.self, from: stateData)
+        guard state.Authenticated else { return nil }
+        let data = try await quickConnectRequest(server: server, deviceID: deviceID, path: "Users/AuthenticateWithQuickConnect", body: ["Secret": secret], transport: transport)
+        let result = try JSONDecoder().decode(AuthenticationResult.self, from: data)
+        guard let token = result.AccessToken, !token.isEmpty, let user = result.User, !user.Id.isEmpty else { throw ApertureError.invalidResponse }
+        return JellyfinSession(server: server, token: token, user: user, deviceID: deviceID)
+    }
+
+    private static func quickConnectRequest(server: ServerAddress, deviceID: String, path: String, query: [URLQueryItem] = [], body: [String: String]? = nil, transport injectedTransport: URLSession?) async throws -> Data {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 20
+        let transport = injectedTransport ?? URLSession(configuration: config, delegate: ServerRedirectPolicy(server: server), delegateQueue: nil)
+        defer { if injectedTransport == nil { transport.finishTasksAndInvalidate() } }
+        var request = URLRequest(url: try server.endpoint(path, query: query))
+        request.setValue(JellyfinAuthorization.header(deviceID: deviceID), forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let (data, response) = try await transport.data(for: request)
+        try check(response)
+        return data
+    }
+
+    // Display only the server's short error message, never a payload, HTML page or credentials.
+    private static func signInFailureReason(_ data: Data, username: String, password: String) -> String? {
+        guard data.count <= 16_384 else { return nil }
+        let message: String
+        if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            guard let value = (object["Message"] ?? object["message"] ?? object["detail"] ?? object["title"]) as? String else { return nil }
+            message = value
+        } else {
+            guard let value = String(data: data, encoding: .utf8),
+                  !value.contains("<"), !value.contains("{") else { return nil }
+            message = value
+        }
+        guard !message.contains("<"), !message.contains("{") else { return nil }
+        var safe = message
+        for credential in [password, username] where !credential.isEmpty {
+            safe = safe.replacingOccurrences(of: credential, with: "[masqué]", options: .caseInsensitive)
+        }
+        safe = DiagnosticRedactor.redact(safe)
+        safe = safe.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
+        return safe.isEmpty ? nil : String(safe.prefix(600))
     }
 
     public func validate() async throws { let _: JellyfinUser = try await get("Users/Me") }
@@ -255,6 +322,11 @@ public actor JellyfinClient {
     public func stopEncoding(_ playback: PreparedPlayback) async throws {
         guard playback.method != "DirectPlay" else { return }
         _ = try await send("Videos/ActiveEncodings", method: "DELETE", query: [q("deviceId", session.deviceID), q("playSessionId", playback.playSessionID)])
+    }
+
+    public func authorizeQuickConnect(code: String) async throws -> Bool {
+        let data = try await send("QuickConnect/Authorize", query: [q("code", code)])
+        return try JSONDecoder().decode(Bool.self, from: data)
     }
 
     private func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {

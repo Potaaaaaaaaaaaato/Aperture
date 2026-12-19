@@ -56,12 +56,15 @@ struct PlaybackTrackPicker: View {
                     if let error = model.trackError { Text(error).font(.callout).foregroundStyle(.secondary) }
                 }
             }
+            .scrollClipDisabled()
             .disabled(model.changingTracks)
             if model.changingTracks { ProgressView("Changement de piste…") }
             if let error = model.trackError { Text(error).font(.callout).foregroundStyle(.secondary) }
             Button("Terminé") { dismiss() }.padding(.bottom, 30)
         }
+        .padding(.horizontal, 40)
         .frame(width: 720, height: 720)
+        .padding(.horizontal, 20)
         .onExitCommand { dismiss() }
     }
 
