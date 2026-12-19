@@ -35,6 +35,10 @@ private struct MobilePlayerSession: View {
     @State private var controls = true
     @State private var hideTask: Task<Void, Never>?
     @State private var backgroundTask: Task<Void, Never>?
+    @State private var seekDestination: Double?
+    @State private var lastSeek = Date.distantPast
+    @State private var seekFeedback: Int?
+    @State private var feedbackTask: Task<Void, Never>?
     @State private var scrubbing = false
     @State private var target: Double = 0
     @State private var tracks: TrackKind?
@@ -50,7 +54,7 @@ private struct MobilePlayerSession: View {
                 MobileVideoSurface(layer: model.engine.displayLayer)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
-                    .onTapGesture { toggleControls() }
+                    .gesture(videoTapGesture(width: geometry.size.width))
                 if (controls || model.error != nil) && !model.pictureInPictureActive {
                     VStack(spacing: 20) {
                         HStack {
@@ -120,14 +124,35 @@ private struct MobilePlayerSession: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .transition(.opacity)
                     .background {
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .onTapGesture { toggleControls() }
+                        GeometryReader { background in
+                            Color.clear
+                                .contentShape(Rectangle())
+                                .gesture(videoTapGesture(width: background.size.width))
+                        }
                     }
                     if !bottomTransport {
                         GlassEffectContainer(spacing: 12) { transportControls }
                             .transition(.opacity)
                     }
+                }
+                if let offset = seekFeedback, !model.pictureInPictureActive {
+                    HStack {
+                        if offset > 0 { Spacer() }
+                        VStack(spacing: 6) {
+                            Image(systemName: offset < 0 ? "backward.fill" : "forward.fill")
+                                .font(.system(size: 28, weight: .medium))
+                            Text(offset < 0 ? "−\(abs(offset)) s" : "+\(offset) s")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                        }
+                        .foregroundStyle(.white)
+                        .frame(width: 92, height: 92)
+                        .background(.black.opacity(0.35), in: Circle())
+                        .frame(width: geometry.size.width * 0.5)
+                        if offset < 0 { Spacer() }
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
                 }
                 if model.loading { ProgressView().allowsHitTesting(false) }
             }
@@ -174,10 +199,51 @@ private struct MobilePlayerSession: View {
             }
         }
         .onDisappear {
-            hideTask?.cancel(); backgroundTask?.cancel(); episodeTask?.cancel()
+            hideTask?.cancel(); backgroundTask?.cancel(); episodeTask?.cancel(); feedbackTask?.cancel()
             model.engine.setPictureInPictureHostVisible(false)
             model.close()
         }
+    }
+
+    // Exclusive recognition prevents the double tap from toggling controls.
+    // Attach to backgrounds only so buttons and the timeline stay independent.
+    private func videoTapGesture(width: CGFloat) -> some Gesture {
+        SpatialTapGesture(count: 2)
+            .exclusively(before: SpatialTapGesture(count: 1))
+            .onEnded { value in
+                switch value {
+                case .first(let tap):
+                    guard model.error == nil, model.duration > 0,
+                          !model.pictureInPictureActive, !scrubbing else { return }
+                    // Keep the gesture's background alive throughout a burst.
+                    if controls { reveal() }
+                    let offset = tap.location.x < width / 2 ? -15 : 15
+                    let now = Date()
+                    let continuing = now.timeIntervalSince(lastSeek) < 0.9
+                    let origin = continuing ? (seekDestination ?? model.position) : model.position
+                    let destination = min(model.duration, max(0, origin + Double(offset)))
+                    seekDestination = destination
+                    lastSeek = now
+                    model.engine.seekTo(position: destination, exact: true)
+                    feedbackTask?.cancel()
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) {
+                        if continuing, let previous = seekFeedback, (previous < 0) == (offset < 0) {
+                            seekFeedback = previous + offset
+                        } else {
+                            seekFeedback = offset
+                        }
+                    }
+                    feedbackTask = Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(900))
+                        guard !Task.isCancelled else { return }
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+                            seekFeedback = nil
+                        }
+                    }
+                case .second:
+                    toggleControls()
+                }
+            }
     }
 
     private var landscapeControls: some View {
