@@ -22,7 +22,6 @@ struct PlayerScreen: View {
         }
         .id(currentRequest.id)
         .preferredColorScheme(.dark)
-        .tint(.white)
     }
 }
 
