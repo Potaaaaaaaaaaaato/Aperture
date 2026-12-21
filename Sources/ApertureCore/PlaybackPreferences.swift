@@ -7,6 +7,7 @@ public struct PlaybackPreferences: Codable, Equatable, Sendable {
     public var subtitleMode = SubtitleMode.server
     public var subtitleSize = SubtitleSize.normal
     public var autoplayNextEpisode = false
+    public var autoZoomFourByThree = true
     public var recapSkip = SkipMode.button
     public var introSkip = SkipMode.button
     public var outroSkip = SkipMode.button
@@ -17,6 +18,7 @@ public struct PlaybackPreferences: Codable, Equatable, Sendable {
     // New settings must not discard language/episode choices saved by earlier builds.
     private enum CodingKeys: String, CodingKey {
         case audioLanguage, subtitleLanguage, subtitleMode, subtitleSize, autoplayNextEpisode
+        case autoZoomFourByThree
         case recapSkip, introSkip, outroSkip, quality, showDiagnostics
     }
     public init(from decoder: Decoder) throws {
@@ -27,11 +29,17 @@ public struct PlaybackPreferences: Codable, Equatable, Sendable {
         subtitleMode = try values.decodeIfPresent(SubtitleMode.self, forKey: .subtitleMode) ?? subtitleMode
         subtitleSize = try values.decodeIfPresent(SubtitleSize.self, forKey: .subtitleSize) ?? subtitleSize
         autoplayNextEpisode = try values.decodeIfPresent(Bool.self, forKey: .autoplayNextEpisode) ?? autoplayNextEpisode
+        autoZoomFourByThree = try values.decodeIfPresent(Bool.self, forKey: .autoZoomFourByThree) ?? autoZoomFourByThree
         recapSkip = try values.decodeIfPresent(SkipMode.self, forKey: .recapSkip) ?? recapSkip
         introSkip = try values.decodeIfPresent(SkipMode.self, forKey: .introSkip) ?? introSkip
         outroSkip = try values.decodeIfPresent(SkipMode.self, forKey: .outroSkip) ?? outroSkip
         quality = try values.decodeIfPresent(Quality.self, forKey: .quality) ?? quality
         showDiagnostics = try values.decodeIfPresent(Bool.self, forKey: .showDiagnostics) ?? showDiagnostics
+    }
+
+    /// Use display aspect ratio, including anamorphic pixel aspect metadata.
+    public static func isFourByThree(displayAspect: Double) -> Bool {
+        displayAspect.isFinite && abs(displayAspect - 4.0 / 3.0) < 0.02
     }
 
     public enum SkipMode: String, Codable, CaseIterable, Sendable {

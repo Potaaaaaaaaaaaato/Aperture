@@ -42,6 +42,9 @@ final class PlaybackReporter {
 
 final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
     let engine = MPVPlayerEngine()
+    @Published var automaticZoomActive = false
+    @Published private(set) var zoomedToFill = false
+    private var zoomChosen = false
     @Published var position: Double = 0
     @Published var duration: Double = 0
     @Published var paused = false
@@ -426,6 +429,27 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
         }
     }
 
+    func setManualZoom(_ zoomed: Bool) {
+        zoomChosen = true
+        automaticZoomActive = false
+        zoomedToFill = zoomed
+        engine.setZoomedToFill(zoomed)
+    }
+
+    private func applyAutomaticZoom() {
+        guard preferences.autoZoomFourByThree, !zoomChosen else { return }
+        engine.getTechnicalInfo { [weak self] info in
+            let aspect = info["displayAspect"] as? Double ?? 0
+            Task { @MainActor [weak self] in
+                guard let self, !self.closed, !self.zoomChosen, aspect > 0 else { return }
+                self.zoomChosen = true
+                self.automaticZoomActive = PlaybackPreferences.isFourByThree(displayAspect: aspect)
+                self.zoomedToFill = self.automaticZoomActive
+                self.engine.setZoomedToFill(self.automaticZoomActive)
+            }
+        }
+    }
+
     func engine(_ engine: TransportEngine, didLoad config: VideoLoadConfig) { }
     func engine(_ engine: TransportEngine, didUpdateProgress position: Double, duration: Double, cacheSeconds: Double) {
         guard !closed, position.isFinite, duration.isFinite else { return }
@@ -460,6 +484,7 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
         if !isLoading { refreshDiagnostics() }
     }
     func engine(_ engine: TransportEngine, didBecomeReadyToSeek ready: Bool) {
+        if ready { applyAutomaticZoom() }
         readyToSeek = ready
         updateActiveSegment()
     }
@@ -507,7 +532,7 @@ struct PlayerScreen: View {
 }
 
 private struct PlayerSessionScreen: View {
-    private enum Control: Hashable { case surface, close, backward, play, forward, audio, subtitles, skip, timeline, previous, next }
+    private enum Control: Hashable { case surface, close, backward, play, forward, audio, subtitles, scaling, skip, timeline, previous, next }
     let request: PlaybackRequest
     var client: JellyfinClient?
     let onPlaybackClosed: (@MainActor (Task<Void, Never>) -> Void)?
@@ -661,6 +686,22 @@ private struct PlayerSessionScreen: View {
                 }
                 Spacer()
                 HStack(spacing: 25) {
+                    Button(model.zoomedToFill ? "Ajuster" : "Remplir l’écran",
+                           systemImage: model.zoomedToFill ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") {
+                        model.setManualZoom(!model.zoomedToFill)
+                        reveal()
+                    }
+                    .labelStyle(.iconOnly).focused($focused, equals: .scaling)
+                    .overlay(alignment: .top) {
+                        if focused == .scaling {
+                            Text(model.zoomedToFill ? "Ajuster" : "Remplir l’écran")
+                                .font(.caption)
+                                .foregroundStyle(.white)
+                                .fixedSize()
+                                .offset(y: -38)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     Button("Langue audio", systemImage: "speaker.wave.2") { showTracks(.audio) }
                         .labelStyle(.iconOnly).focused($focused, equals: .audio)
                     Button("Sous-titres", systemImage: "captions.bubble") { showTracks(.subtitles) }

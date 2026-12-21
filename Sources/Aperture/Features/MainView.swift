@@ -420,6 +420,7 @@ struct SettingsView: View {
                 choiceRow("Thème", value: appearance.label, choice: .appearance)
             }
             Section {
+                SettingsToggleRow(title: "Zoom automatique 4:3 → 16:9", isOn: $app.preferences.autoZoomFourByThree)
                 choiceRow("Langue audio préférée", value: languageLabel(app.preferences.audioLanguage), choice: .audio)
                 choiceRow("Débit maximal", value: app.preferences.quality.label, choice: .quality)
             } header: { Text("Lecture") } footer: {
