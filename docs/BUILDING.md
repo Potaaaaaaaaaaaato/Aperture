@@ -44,3 +44,53 @@ La vidéo de démonstration `Sources/Aperture/Resources/sample.mp4` est incluse 
 ### Dépendances tierces et redistribution
 
 Le dépôt source ne contient aucun binaire MPVKit ou d’application. L’artefact MPVKit figé porte la mention `nonfree and unredistributable` ; ne pas le redistribuer, ni une application liée, avant résolution de ce point. L’hébergement des sources est distinct de la distribution d’un binaire. Voir les [mentions tierces](../THIRD_PARTY_NOTICES.md) et l’[inventaire des dépendances](../DEPENDENCIES.md).
+
+### Cible commune iPhone et iPad
+
+Le schéma **Aperture-iOS** construit une application native distincte pour iOS/iPadOS **26.0 minimum**. La cible universelle partage les fonctionnalités iPhone/iPad avec des dispositions adaptées : onglets natifs, fiches et lecteur selon la taille de fenêtre. Aucun port macOS ou Mac Catalyst n’est activé.
+
+Les deux cibles lient effectivement le package local **ApertureCore** au lieu de compiler ses fichiers parmi les sources de l’application. Les modèles de lecture et le moteur MPV restent communs ; les vues mobiles sont dans `Sources/Aperture/Mobile`. Le générateur maintient les deux cibles et leurs schémas.
+
+```sh
+python3 Scripts/generate_project.py
+bash Scripts/prepare_mpv.sh
+xcodebuild -project Aperture.xcodeproj -scheme Aperture-iOS \
+  -configuration Debug -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath .build/ios CODE_SIGNING_ALLOWED=NO build
+```
+
+Le script MPVKit conserve désormais les quatre variantes iOS/tvOS, appareil et simulateur, avec la même archive et la même empreinte. Le minimum iOS 26 permet les boutons Liquid Glass natifs. Le profil de lecture iOS garde prudemment les limites SDR/H.264/1080p existantes ; les capacités matérielles iPhone restent à valider.
+
+Le lecteur iOS active le Picture in Picture natif depuis sa couche vidéo mpv : bouton dédié lorsque le système le permet et démarrage automatique au passage en arrière-plan. Le mode `audio` en arrière-plan est déclaré pour ce parcours. Le lecteur reste présenté derrière la fenêtre flottante pour permettre le retour au même contenu. Sans PiP actif ou en cours de démarrage, le passage en arrière-plan met la lecture en pause ; les interruptions audio et le retrait d’une sortie audio conservent leur pause. La fermeture de la fenêtre PiP met également la lecture en pause, sauf lors du retour au lecteur. Le simulateur iPhone 16 / iOS 26.1 annonce PiP non pris en charge ; le fonctionnement du PiP a été confirmé par l’utilisateur sur iPhone physique le 12 décembre 2026. AirPlay et HDR restent à valider.
+
+La variante iOS de l’artefact actuel contient également les mentions FFmpeg nonfree/non redistribuable. Avant toute distribution, il faut reconstruire une dépendance sans configuration nonfree, inventorier les composants effectivement liés et leurs sources/licences, vérifier les obligations de redistribution et revalider la lecture sur chaque plateforme. Changer simplement la mention de licence ou le nom du framework ne résout pas ce problème.
+
+### Icônes iPhone et iPad
+
+La cible Aperture-iOS utilise `Aperture-iOS.appiconset` dans le catalogue
+existant ; la cible tvOS conserve `Aperture.brandassets`. Les masters 1024 pixels
+standard, sombre et teinté sont fournis, et Xcode produit les tailles système.
+Des exports nommés pour iPhone/iPad sont dans `Artwork/iOS`, avec un manifeste
+et un pack `Artwork/Aperture-iOS-icons.zip`.
+
+Le symbole est extrait des calques tvOS déjà présents, sans modification de
+ces fichiers. Pour régénérer les images et le pack sur Mac :
+
+```sh
+swift Scripts/generate_ios_icons.swift
+python3 Scripts/generate_project.py
+python3 Scripts/package_ios_icons.py
+```
+
+### Projet commun Apple TV, iPhone et iPad
+
+Le projet `Aperture.xcodeproj` contient deux cibles : `Aperture` pour tvOS et `Aperture-iOS` pour iOS/iPadOS. Les vues de télécommande restent dans `Features` et `Playback/PlayerScreen.swift`, les vues tactiles dans `Mobile`. `PlaybackModel.swift`, le moteur MPV, les modèles de catalogue, le cache et le trousseau sont partagés ; `ApertureCore` reste un package local unique lié par les deux cibles.
+
+Les identifiants de mise à jour restent `local.aperture.tv` et `local.aperture.ios`. Conserver aussi le préfixe d’application et les groupes Keychain de l’installation existante ; changer d’équipe peut empêcher l’accès à une session. Les clés des préférences ne sont pas migrées : thèmes distincts `tv.appearance` / `mobile.appearance`, lecture et masquage locaux par serveur/compte. Les numéros de version restent distincts dans les deux Info.plist.
+
+Le zoom automatique reconnaît le ratio affiché 4:3 (tolérance 0,02), sans détecter les bandes encodées. Le choix manuel est prioritaire pour la lecture courante : pincement sur mobile, Ajuster / Remplir l’écran sur Apple TV. Le rendu conserve sa surface plein écran et les proportions de l’image.
+
+Pour lancer sur simulateur avec le Keychain, utiliser une signature ad hoc Xcode et le fichier de droits fourni, par exemple `CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-`. Vérifier les droits simulés du produit avant de mettre à jour une installation existante. Ne pas désinstaller l’application pour une mise à jour.
+
+Les réglages personnels de signature doivent rester dans une configuration locale ignorée ou dans les réglages Xcode de l’utilisateur, sans identifiant personnel dans le projet partagé.

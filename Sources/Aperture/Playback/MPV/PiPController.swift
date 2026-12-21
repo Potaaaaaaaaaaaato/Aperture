@@ -30,6 +30,9 @@ final class PiPController: NSObject {
     
     // Timebase for PiP progress tracking
     private var timebase: CMTimebase?
+    private var ownsTimebase = false
+    private var possibilityObservation: NSKeyValueObservation?
+    private let availabilityChanged: (Bool) -> Void
     
     var isPictureInPictureActive: Bool {
         return pipController?.isPictureInPictureActive ?? false
@@ -37,16 +40,24 @@ final class PiPController: NSObject {
     
     init(
         sampleBufferDisplayLayer: AVSampleBufferDisplayLayer,
-        delegate: PiPControllerDelegate
+        delegate: PiPControllerDelegate,
+        availabilityChanged: @escaping (Bool) -> Void = { _ in }
     ) {
         self.sampleBufferDisplayLayer = sampleBufferDisplayLayer
         self.delegate = delegate
+        self.availabilityChanged = availabilityChanged
         super.init()
         setupTimebase()
         setupPictureInPicture()
     }
     
     private func setupTimebase() {
+        // mpv's avfoundation output normally owns the layer's clock. Reuse it
+        // instead of replacing it when the first video frame is already queued.
+        if let existing = sampleBufferDisplayLayer?.controlTimebase {
+            timebase = existing
+            return
+        }
         // Create a timebase for tracking playback time
         var newTimebase: CMTimebase?
         let status = CMTimebaseCreateWithSourceClock(
@@ -56,6 +67,7 @@ final class PiPController: NSObject {
         )
         
         if status == noErr, let tb = newTimebase {
+            ownsTimebase = true
             timebase = tb
             CMTimebaseSetTime(tb, time: .zero)
             CMTimebaseSetRate(tb, rate: 0) // Start paused
@@ -85,6 +97,10 @@ final class PiPController: NSObject {
         pipController = AVPictureInPictureController(contentSource: contentSource)
         pipController?.delegate = self
         pipController?.requiresLinearPlayback = false
+        possibilityObservation = pipController?.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { [weak self] controller, _ in
+            let possible = controller.isPictureInPicturePossible
+            DispatchQueue.main.async { [weak self] in self?.availabilityChanged(possible) }
+        }
         Logger.shared.log(
             "PiP: controller created (possible=\(pipController?.isPictureInPicturePossible ?? false))",
             type: "Info")
@@ -171,10 +187,10 @@ final class PiPController: NSObject {
     }
     
     deinit {
-        if let tb = timebase {
+        if ownsTimebase, let tb = timebase {
             CMTimebaseSetRate(tb, rate: 0)
+            sampleBufferDisplayLayer?.controlTimebase = nil
         }
-        sampleBufferDisplayLayer?.controlTimebase = nil
         timebase = nil
         pipController?.delegate = nil
         pipController = nil

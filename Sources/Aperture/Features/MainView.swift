@@ -1,3 +1,4 @@
+import ApertureCore
 import SwiftUI
 
 private enum AppTab: Hashable { case home, movies, series, favorites, search, settings }

@@ -1,3 +1,4 @@
+import ApertureCore
 import SwiftUI
 
 /// A lightweight directional control; no preview decoding or extra playback clock.

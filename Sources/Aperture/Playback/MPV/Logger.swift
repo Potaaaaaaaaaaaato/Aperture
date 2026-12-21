@@ -1,4 +1,5 @@
 import Foundation
+import ApertureCore
 import os
 
 /// A bounded diagnostic surface: no per-frame files, exported URLs or secrets.

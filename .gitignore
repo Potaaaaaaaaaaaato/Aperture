@@ -45,3 +45,6 @@ AUDIT.md
 TRANSMISSION*.md
 Icones-Aperture-*/
 Icones-Aperture-*.zip
+
+# Private signing overrides and validation records
+.local/
