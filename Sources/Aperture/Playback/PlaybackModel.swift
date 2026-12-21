@@ -43,6 +43,8 @@ final class PlaybackReporter {
 
 final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
     let engine = MPVPlayerEngine()
+    @Published var automaticZoomActive = false
+    private var zoomChosen = false
     @Published var position: Double = 0
     @Published var duration: Double = 0
     @Published var paused = false
@@ -435,6 +437,25 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
         }
     }
 
+    func setManualZoom(_ zoomed: Bool) {
+        zoomChosen = true
+        automaticZoomActive = false
+        engine.setZoomedToFill(zoomed)
+    }
+
+    private func applyAutomaticZoom() {
+        guard preferences.autoZoomFourByThree, !zoomChosen else { return }
+        engine.getTechnicalInfo { [weak self] info in
+            let aspect = info["displayAspect"] as? Double ?? 0
+            Task { @MainActor [weak self] in
+                guard let self, !self.closed, !self.zoomChosen, aspect > 0 else { return }
+                self.zoomChosen = true
+                self.automaticZoomActive = PlaybackPreferences.isFourByThree(displayAspect: aspect)
+                self.engine.setZoomedToFill(self.automaticZoomActive)
+            }
+        }
+    }
+
     func engine(_ engine: TransportEngine, didLoad config: VideoLoadConfig) { }
     func engine(_ engine: TransportEngine, didUpdateProgress position: Double, duration: Double, cacheSeconds: Double) {
         guard !closed, position.isFinite, duration.isFinite else { return }
@@ -469,6 +490,7 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
         if !isLoading { refreshDiagnostics() }
     }
     func engine(_ engine: TransportEngine, didBecomeReadyToSeek ready: Bool) {
+        if ready { applyAutomaticZoom() }
         readyToSeek = ready
         updateActiveSegment()
     }

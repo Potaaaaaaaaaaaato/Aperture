@@ -9,12 +9,25 @@ final class PlaybackPreferencesTests: XCTestCase {
         XCTAssertEqual(preferences.subtitleMode, .forced)
         XCTAssertEqual(preferences.subtitleSize, .large)
         XCTAssertTrue(preferences.autoplayNextEpisode)
+        XCTAssertTrue(preferences.autoZoomFourByThree)
         XCTAssertEqual(preferences.recapSkip, .button)
         XCTAssertEqual(preferences.introSkip, .button)
         XCTAssertEqual(preferences.outroSkip, .button)
         XCTAssertEqual(preferences.quality, .standard)
         XCTAssertFalse(preferences.showDiagnostics)
         XCTAssertEqual(try JSONDecoder().decode(PlaybackPreferences.self, from: JSONEncoder().encode(preferences)), preferences)
+    }
+
+    func testAutoZoomDefaultsMigrationAndOptOut() throws {
+        XCTAssertTrue(PlaybackPreferences().autoZoomFourByThree)
+        var preferences = PlaybackPreferences()
+        preferences.autoZoomFourByThree = false
+        XCTAssertFalse(try JSONDecoder().decode(PlaybackPreferences.self, from: JSONEncoder().encode(preferences)).autoZoomFourByThree)
+        XCTAssertTrue(PlaybackPreferences.isFourByThree(displayAspect: 4.0 / 3.0))
+        XCTAssertTrue(PlaybackPreferences.isFourByThree(displayAspect: 1.333))
+        for aspect in [0, -1, Double.nan, Double.infinity, 16.0 / 9.0, 1.25, 1.5, 2.35] {
+            XCTAssertFalse(PlaybackPreferences.isFourByThree(displayAspect: aspect))
+        }
     }
 
     private func source() throws -> MediaSource {

@@ -162,9 +162,9 @@ private struct MobilePlayerSession: View {
                 .onChanged { value in
                     // A small threshold prevents accidental zoom from resting two fingers.
                     if value.magnification > 1.08 {
-                        model.engine.setZoomedToFill(true)
+                        model.setManualZoom(true)
                     } else if value.magnification < 0.92 {
-                        model.engine.setZoomedToFill(false)
+                        model.setManualZoom(false)
                     }
                 }
         )

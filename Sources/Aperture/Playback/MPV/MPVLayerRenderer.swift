@@ -1876,6 +1876,10 @@ final class MPVLayerRenderer {
 
         var info: [String: Any] = [:]
 
+        var displayAspect: Double = 0
+        if getProperty(handle: handle, name: "video-params/aspect", format: MPV_FORMAT_DOUBLE, value: &displayAspect) >= 0 {
+            info["displayAspect"] = displayAspect
+        }
         // Video dimensions
         var videoWidth: Int64 = 0
         var videoHeight: Int64 = 0

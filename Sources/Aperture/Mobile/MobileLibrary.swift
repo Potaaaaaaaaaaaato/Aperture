@@ -545,6 +545,7 @@ struct MobileSettings: View {
                 Picker("Langue audio préférée", selection: $app.preferences.audioLanguage) {
                     languageOptions(selected: app.preferences.audioLanguage)
                 }
+                Toggle("Zoom automatique 4:3 → 16:9", isOn: $app.preferences.autoZoomFourByThree)
                 Picker("Débit maximal", selection: $app.preferences.quality) {
                     ForEach(PlaybackPreferences.Quality.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
