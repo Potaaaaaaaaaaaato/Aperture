@@ -2,7 +2,6 @@ import Foundation
 
 public enum ApertureError: Error, LocalizedError, Equatable {
     case invalidServer, invalidResponse, unauthorized, signInRejected, http(Int), incompatibleMedia, unsafeURL
-
     case signInForbidden(String)
 
     public var errorDescription: String? {

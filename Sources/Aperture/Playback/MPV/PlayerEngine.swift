@@ -62,6 +62,7 @@ final class MPVPlayerEngine: NSObject, PlayerEngine {
 	private var isPictureInPictureHostVisible = false
 	private var hasRenderedFirstFrame = false
 	private var pictureInPictureAutoStartEnabled = false
+	var pictureInPictureAvailabilityChanged: ((Bool) -> Void)?
 	#endif
 
 	override init() {
@@ -538,6 +539,7 @@ final class MPVPlayerEngine: NSObject, PlayerEngine {
 		allowManualStart: Bool = false
 	) {
 		guard !isShutDown,
+			  isPictureInPictureSupported(),
 			  isPictureInPictureHostVisible,
 			  pictureInPictureAutoStartEnabled || allowManualStart,
 			  hasRenderedFirstFrame else {
@@ -548,7 +550,10 @@ final class MPVPlayerEngine: NSObject, PlayerEngine {
 		if pipController == nil {
 			let controller = PiPController(
 				sampleBufferDisplayLayer: displayLayer,
-				delegate: self
+				delegate: self,
+				availabilityChanged: { [weak self] possible in
+					self?.pictureInPictureAvailabilityChanged?(possible)
+				}
 			)
 			pipController = controller
 			controller.setPlaybackRate(intendedPlayState ? 1.0 : 0.0)
