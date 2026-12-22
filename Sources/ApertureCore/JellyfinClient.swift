@@ -109,6 +109,19 @@ public actor JellyfinClient {
         return safe.isEmpty ? nil : String(safe.prefix(600))
     }
 
+    #if !os(tvOS)
+    public func downloadRequest(for item: MediaItem) async throws -> URLRequest {
+        guard item.Type == "Movie" || item.Type == "Episode" else { throw ApertureError.incompatibleMedia }
+        let user: JellyfinUser = try await get("Users/Me")
+        guard let allowed = user.Policy?.EnableContentDownloading else { throw ApertureError.invalidResponse }
+        guard allowed else { throw DownloadPermission.denied }
+        var request = URLRequest(url: try session.server.endpoint("Items/\(item.id)/Download"))
+        request.setValue(JellyfinAuthorization.header(deviceID: session.deviceID, token: session.token), forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    #endif
+
     public func validate() async throws { let _: JellyfinUser = try await get("Users/Me") }
     public func seasons(seriesID: String) async throws -> [MediaItem] {
         let page: ItemPage = try await get("Shows/\(seriesID)/Seasons", query: [

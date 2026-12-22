@@ -9,14 +9,15 @@ struct ApertureApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if model.isRestoring { ProgressView("Aperture") }
+                if LoginPreview.enabled { LoginView() }
+                else if model.isRestoring { ProgressView("Aperture") }
                 else if let client = model.client { MainView(client: client) }
                 else { LoginView() }
             }
             .environmentObject(model)
             .preferredColorScheme(appearance.colorScheme)
             .background(ApertureStyle.background)
-            .task { await model.restore() }
+            .task { if !LoginPreview.enabled { await model.restore() } }
         }
     }
 }

@@ -19,14 +19,15 @@ struct MobileApertureApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if app.isRestoring { ProgressView("Aperture") }
+                if LoginPreview.enabled { MobileLogin() }
+                else if app.isRestoring { ProgressView("Aperture") }
                 else if let client = app.client { MobileLibrary(client: client).id(app.session?.user.Id) }
                 else { MobileLogin() }
             }
             .environmentObject(app)
             .preferredColorScheme(app.client == nil ? nil : appearance.colorScheme)
             .tint(.primary)
-            .task { await app.restore() }
+            .task { if !LoginPreview.enabled { await app.restore() } }
         }
     }
 }
@@ -94,6 +95,7 @@ struct MobileLogin: View {
 
     private var connectionForm: some View {
         VStack(alignment: .leading, spacing: 28) {
+            LocalDiscoveryView(server: $server)
             VStack(spacing: 16) {
                 TextField("Adresse du serveur", text: $server, prompt: Text("Adresse du serveur").foregroundStyle(.secondary))
                     .keyboardType(.URL).textContentType(.URL)
@@ -207,5 +209,238 @@ private struct MobileQuickConnect: View {
                 dismiss()
             } catch { if !Task.isCancelled { message = AppModel.message(error) } }
         }
+    }
+}
+
+// One store per server/account. Credentials are never persisted with downloaded metadata.
+@MainActor
+final class MobileDownloads: ObservableObject {
+    struct Entry: Codable, Identifiable {
+        let id: String
+        let item: MediaItem
+        var file: String?
+        var error: String?
+        var progress: Double = 0
+    }
+    @Published private(set) var entries: [Entry] = []
+    @Published var message: String?
+    private var directory: URL?
+    private var operations: [String: Task<Void, Never>] = [:]
+    private var transfers: [String: DownloadTransfer] = [:]
+    private var identity: String?
+    private var generations: [String: UUID] = [:]
+
+    func configure(_ session: JellyfinSession) {
+        let key = session.server.url.absoluteString + "\n" + session.user.Id
+        guard identity != key else { return }
+        operations.values.forEach { $0.cancel() }
+        transfers.values.forEach { $0.cancel() }
+        operations.removeAll(); transfers.removeAll()
+        identity = key
+        let encoded = Data(key.utf8).base64EncodedString().replacingOccurrences(of: "/", with: "_")
+        let components = stride(from: 0, to: encoded.count, by: 120).map { offset in
+            String(encoded.dropFirst(offset).prefix(120))
+        }
+        let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        directory = components.reduce(root.appendingPathComponent("Downloads")) { $0.appendingPathComponent($1) }.appendingPathComponent("files")
+        do {
+            try FileManager.default.createDirectory(at: directory!, withIntermediateDirectories: true)
+            var excluded = directory!; var values = URLResourceValues(); values.isExcludedFromBackup = true
+            try excluded.setResourceValues(values)
+            let index = directory!.appendingPathComponent("index.json")
+            if FileManager.default.fileExists(atPath: index.path) {
+                entries = try JSONDecoder().decode([Entry].self, from: Data(contentsOf: index))
+            } else { entries = [] }
+            for i in entries.indices {
+                if entries[i].file == nil { entries[i].error = "Téléchargement interrompu. Réessayez." }
+                else if localURL(entries[i]) == nil { entries[i].file = nil; entries[i].error = "Fichier local introuvable. Réessayez." }
+            }
+            // Remove orphaned files left if the app stopped before its index was saved.
+            let retained = Set(entries.compactMap(\.file) + ["index.json"])
+            for file in try FileManager.default.contentsOfDirectory(at: directory!, includingPropertiesForKeys: nil) where !retained.contains(file.lastPathComponent) {
+                try FileManager.default.removeItem(at: file)
+            }
+            try save()
+        } catch { message = "Impossible d’ouvrir les téléchargements locaux." }
+    }
+    func entry(_ item: MediaItem) -> Entry? { entries.first { $0.id == item.id } }
+    func active(_ item: MediaItem) -> Bool { operations[item.id] != nil }
+    func localURL(_ entry: Entry) -> URL? {
+        guard let file = entry.file, let url = directory?.appendingPathComponent(file), FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return url
+    }
+    private func save() throws {
+        guard let directory else { return }
+        try JSONEncoder().encode(entries).write(to: directory.appendingPathComponent("index.json"), options: .atomic)
+    }
+    func remove(_ entry: Entry) {
+        generations[entry.id] = nil
+        operations.removeValue(forKey: entry.id)?.cancel()
+        transfers.removeValue(forKey: entry.id)?.cancel()
+        do {
+            if let url = localURL(entry) { try FileManager.default.removeItem(at: url) }
+            entries.removeAll { $0.id == entry.id }
+            try save()
+        } catch { message = "Impossible de supprimer le fichier local." }
+    }
+    func start(_ item: MediaItem, client: JellyfinClient) {
+        guard operations[item.id] == nil, entry(item)?.file == nil, let directory else { return }
+        entries.removeAll { $0.id == item.id }
+        entries.append(Entry(id: item.id, item: item))
+        let scope = identity
+        let generation = UUID(); generations[item.id] = generation
+        operations[item.id] = Task { [self] in
+            defer { if identity == scope, generations[item.id] == generation { operations[item.id] = nil; transfers[item.id] = nil } }
+            do {
+                try save()
+                let request = try await client.downloadRequest(for: item)
+                try Task.checkCancellation()
+                let transfer = DownloadTransfer(server: await client.session.server) { [weak self] value in
+                    Task { @MainActor in
+                        guard let self, self.identity == scope, self.generations[item.id] == generation, self.operations[item.id] != nil,
+                              let i = self.entries.firstIndex(where: { $0.id == item.id }) else { return }
+                        self.entries[i].progress = value
+                    }
+                }
+                guard identity == scope, generations[item.id] == generation else { return }
+                transfers[item.id] = transfer
+                let destination = directory.appendingPathComponent(UUID().uuidString + ".media")
+                var retained = false
+                defer { if !retained { try? FileManager.default.removeItem(at: destination) } }
+                try await withTaskCancellationHandler {
+                    try await transfer.download(request, to: destination)
+                } onCancel: { transfer.cancel() }
+                try Task.checkCancellation()
+                guard identity == scope, let i = entries.firstIndex(where: { $0.id == item.id }) else {
+                    try? FileManager.default.removeItem(at: destination); return
+                }
+                entries[i].file = destination.lastPathComponent; entries[i].progress = 1
+                do { try save(); retained = true } catch {
+                    entries[i].file = nil
+                    try? FileManager.default.removeItem(at: destination)
+                    throw error
+                }
+            } catch {
+                guard !Task.isCancelled, identity == scope, let i = entries.firstIndex(where: { $0.id == item.id }) else { return }
+                let text = AppModel.message(error)
+                entries[i].error = text; message = text
+                try? save()
+            }
+        }
+    }
+}
+
+private final class DownloadTransfer: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let server: ServerAddress
+    private let progress: @Sendable (Double) -> Void
+    private var continuation: CheckedContinuation<Void, Error>?
+    private var destination: URL?
+    private var failure: Error?
+    private let lock = NSLock()
+    private var cancelled = false
+    private var session: URLSession?
+    init(server: ServerAddress, progress: @escaping @Sendable (Double) -> Void) { self.server = server; self.progress = progress }
+    func download(_ request: URLRequest, to destination: URL) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            lock.lock(); defer { lock.unlock() }
+            guard !cancelled else { continuation.resume(throwing: CancellationError()); return }
+            self.destination = destination; self.continuation = continuation
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.timeoutIntervalForRequest = 60
+            configuration.timeoutIntervalForResource = 86400
+            let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+            self.session = session
+            session.downloadTask(with: request).resume()
+        }
+    }
+    func cancel() {
+        lock.lock(); cancelled = true; let session = session; lock.unlock()
+        session?.invalidateAndCancel()
+    }
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(request.url.map(server.contains) == true ? request : nil)
+    }
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+                    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        progress(totalBytesExpectedToWrite > 0 ? min(1, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)) : 0)
+    }
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        do {
+            guard let http = downloadTask.response as? HTTPURLResponse else { throw ApertureError.invalidResponse }
+            if http.statusCode == 403 { throw DownloadPermission.denied }
+            if http.statusCode == 401 { throw ApertureError.unauthorized }
+            guard http.statusCode == 200 else { throw ApertureError.http(http.statusCode) }
+            guard let destination, (try location.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) > 0,
+                  !(http.mimeType?.contains("text/html") ?? false), !(http.mimeType?.contains("json") ?? false) else { throw ApertureError.invalidResponse }
+            try FileManager.default.moveItem(at: location, to: destination)
+        } catch { failure = error }
+    }
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        lock.lock(); let cancelled = cancelled; lock.unlock()
+        let resultError = error ?? failure
+        if cancelled, let destination { try? FileManager.default.removeItem(at: destination) }
+        if let resultError { continuation?.resume(throwing: resultError) }
+        else if cancelled { continuation?.resume(throwing: CancellationError()) }
+        else { continuation?.resume() }
+        continuation = nil; session.finishTasksAndInvalidate(); self.session = nil
+    }
+}
+
+struct DownloadAction: View {
+    let item: MediaItem
+    let client: JellyfinClient
+    @EnvironmentObject private var downloads: MobileDownloads
+    var body: some View {
+        if item.Type == "Movie" || item.Type == "Episode" {
+            if let entry = downloads.entry(item), downloads.active(item) {
+                Button("Annuler le téléchargement", systemImage: "xmark.circle") { downloads.remove(entry) }
+            } else if downloads.entry(item)?.file != nil {
+                Label("Téléchargé", systemImage: "checkmark.circle")
+            } else {
+                Button("Télécharger", systemImage: "arrow.down.circle") { downloads.start(item, client: client) }
+            }
+        }
+    }
+}
+
+struct MobileDownloadsView: View {
+    let client: JellyfinClient
+    @EnvironmentObject private var downloads: MobileDownloads
+    @Environment(\.dismiss) private var dismiss
+    @State private var playback: PlaybackRequest?
+    var body: some View {
+        List {
+            if downloads.entries.isEmpty { Text("Aucun téléchargement.") }
+            ForEach(downloads.entries) { entry in
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(entry.item.Type == "Episode" ? entry.item.episodeTitle : entry.item.title).font(.headline)
+                    if let url = downloads.localURL(entry) {
+                        Button("Lire hors connexion", systemImage: "play.fill") {
+                            playback = PlaybackRequest(item: entry.item, start: 0, localURL: url)
+                        }
+                    } else if downloads.active(entry.item) {
+                        ProgressView(value: entry.progress)
+                        Text(entry.progress > 0 ? "\(Int(entry.progress * 100)) %" : "Préparation…").font(.caption)
+                        Button("Annuler") { downloads.remove(entry) }
+                    } else {
+                        if let error = entry.error { Text(error).font(.callout) }
+                        DownloadAction(item: entry.item, client: client)
+                    }
+                    if !downloads.active(entry.item) {
+                        Button("Supprimer", role: .destructive) { downloads.remove(entry) }
+                    }
+                }.padding(.vertical, 6)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Text("Gardez Aperture ouverte jusqu’à la fin du téléchargement. Un transfert interrompu peut être relancé.")
+                .font(.footnote).foregroundStyle(.secondary).padding()
+        }
+        .buttonStyle(.borderless)
+        .navigationTitle("Téléchargements")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } } }
+        .fullScreenCover(item: $playback) { MobilePlayer(request: $0) }
     }
 }

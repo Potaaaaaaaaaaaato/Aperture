@@ -6,6 +6,7 @@ struct PlaybackRequest: Identifiable {
     let id = UUID()
     let item: MediaItem?
     let start: Double
+    var localURL: URL? = nil
     static var sample: PlaybackRequest { PlaybackRequest(item: nil, start: 0) }
     static func jellyfin(_ item: MediaItem, start: Double) -> PlaybackRequest { PlaybackRequest(item: item, start: start) }
 }
@@ -109,7 +110,12 @@ final class PlaybackModel: NSObject, ObservableObject, PlayerEngineDelegate {
             let url: URL
             var headers: [String: String] = [:]
             var autoplay = true
-            if let item = request.item, let client {
+            if let local = request.localURL {
+                title = request.item?.title ?? "Téléchargement"
+                url = local
+                self.client = nil
+                self.onPlaybackClosed = nil
+            } else if let item = request.item, let client {
                 title = item.title
                 let stream = try await client.prepare(item, startSeconds: request.start, preferences: preferences)
                 try Task.checkCancellation()

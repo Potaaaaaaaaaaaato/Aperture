@@ -67,12 +67,12 @@ struct HomeShelf: View {
             Task { await actions.togglePlayed(item, client: client, updates: playbackUpdates) }
         }
         .disabled(actions.saving.contains(item.id))
-        Button("Masquer de l’accueil", systemImage: "eye.slash") { actions.hide(item) }
         Button(favorites.contains(item) ? "Retirer des favoris" : "Ajouter aux favoris",
                systemImage: favorites.contains(item) ? "heart.slash" : "heart") {
             Task { await actions.toggleFavorite(item, client: client, favorites: favorites) }
         }
         .disabled(favorites.saving.contains(item.id))
+        Button("Masquer de l’accueil", systemImage: "eye.slash") { actions.hide(item) }
     }
 
     private var arrowY: CGFloat { verticalInset + ApertureStyle.posterWidth * 0.75 - 10 }

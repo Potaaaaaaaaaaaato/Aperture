@@ -3,6 +3,7 @@ import ApertureCore
 
 struct MobileLibrary: View {
     let client: JellyfinClient
+    @StateObject private var downloads = MobileDownloads()
     @StateObject private var updates = PlaybackUpdatesModel()
     @StateObject private var favorites = FavoritesModel()
     @StateObject private var actions = HomeContentActions()
@@ -10,8 +11,12 @@ struct MobileLibrary: View {
     @State private var selection = 0
     var body: some View {
         tabs
+            .environmentObject(downloads)
+            .alert("Téléchargements", isPresented: Binding(get: { downloads.message != nil }, set: { if !$0 { downloads.message = nil } })) {
+                Button("OK") { downloads.message = nil }
+            } message: { Text(downloads.message ?? "") }
             .environmentObject(updates).environmentObject(favorites).environmentObject(actions)
-            .task { actions.configure(session: await client.session) }
+            .task { let session = await client.session; downloads.configure(session); actions.configure(session: session) }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { updates.returnedFromBackground() }
             }
@@ -55,6 +60,7 @@ struct MobileCatalogue: View {
     @State private var genre: String?
     @State private var settings = false
     @State private var searching = false
+    @State private var showingDownloads = false
     private var query: CatalogueModel.Query { .init(types: types, genreID: genre, home: false, favoritesOnly: favoriteOnly) }
 
     var body: some View {
@@ -111,12 +117,19 @@ struct MobileCatalogue: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Recherche", systemImage: "magnifyingglass") { searching = true }
             }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Téléchargements", systemImage: "arrow.down.circle") { showingDownloads = true }
+            }
             if home {
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Paramètres", systemImage: "gearshape") { settings = true }
                 }
             }
+        }
+        .sheet(isPresented: $showingDownloads) {
+            NavigationStack { MobileDownloadsView(client: client) }.presentationSizing(.page)
         }
         .sheet(isPresented: $settings) {
             NavigationStack { MobileSettings() }.presentationSizing(.form)
@@ -172,10 +185,13 @@ struct MobileCatalogue: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        Button(actions.isPlayed(item) ? "Marquer non vu" : "Marquer vu") {
+                        DownloadAction(item: item, client: client)
+                        Button(actions.isPlayed(item) ? "Marquer comme non vu" : "Marquer comme vu",
+                               systemImage: actions.isPlayed(item) ? "eye.slash" : "checkmark") {
                             Task { await actions.togglePlayed(item, client: client, updates: updates) }
                         }
-                        Button(favorites.contains(item) ? "Retirer des favoris" : "Ajouter aux favoris") {
+                        Button(favorites.contains(item) ? "Retirer des favoris" : "Ajouter aux favoris",
+                               systemImage: favorites.contains(item) ? "heart.slash" : "heart") {
                             Task { await actions.toggleFavorite(item, client: client, favorites: favorites) }
                         }
                         Button("Masquer de l’accueil", systemImage: "eye.slash") { actions.hide(item) }
@@ -221,6 +237,7 @@ struct MobileGrid: View {
             ForEach(items) { item in
                 NavigationLink { MobileDetail(item: item, client: client) } label: { MobilePoster(item: item, client: client, width: layout.posterWidth) }
                     .buttonStyle(.plain)
+                    .contextMenu { DownloadAction(item: item, client: client) }
             }
         }
     }
@@ -233,6 +250,7 @@ struct MobileDetail: View {
     @State private var error: String?
     @State private var playback: PlaybackRequest?
     @EnvironmentObject private var updates: PlaybackUpdatesModel
+    @EnvironmentObject private var downloads: MobileDownloads
     @EnvironmentObject private var favorites: FavoritesModel
     @ScaledMetric(relativeTo: .body) private var actionLabelHeight: CGFloat = 20
     private var content: MediaItem { current ?? item }
@@ -263,6 +281,9 @@ struct MobileDetail: View {
                 .frame(maxWidth: layout.roomy ? 1180 : 720, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let message = downloads.message { Text(message).font(.callout).padding().frame(maxWidth: .infinity).background(.regularMaterial) }
         }
         .background(ApertureStyle.background)
         .navigationBarTitleDisplayMode(.inline)
@@ -309,6 +330,7 @@ struct MobileDetail: View {
     private var detailActions: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
+                DownloadAction(item: content, client: client)
                 if content.Type != "Series" {
                     Button {
                         playback = .jellyfin(content, start: content.resumeSeconds)
@@ -419,6 +441,8 @@ struct MobileEpisodes: View {
                     .padding(roomy ? 20 : 0)
                     .background(roomy ? ApertureStyle.surface : .clear, in: RoundedRectangle(cornerRadius: 16))
                 }
+                .contextMenu { DownloadAction(item: episode, client: client) }
+                DownloadAction(item: episode, client: client)
             }
             if let error = model.seasonsError {
                 Text(error)
@@ -440,6 +464,7 @@ struct MobileSearch: View {
     let client: JellyfinClient
     var types = "Movie,Series"
     var favoritesOnly = false
+    @EnvironmentObject private var downloads: MobileDownloads
     @State private var text = ""
     @State private var items: [MediaItem] = []
     @State private var error: String?
@@ -455,6 +480,7 @@ struct MobileSearch: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack {
+                    if let message = downloads.message { Text(message).font(.callout).foregroundStyle(.secondary) }
                     if let error { Text(error).foregroundStyle(.secondary) }
                     if loading { ProgressView("Recherche…") }
                     if !loading, error == nil, completedSearch != nil, items.isEmpty {

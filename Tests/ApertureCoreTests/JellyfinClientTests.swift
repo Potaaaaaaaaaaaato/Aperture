@@ -740,3 +740,43 @@ final class JellyfinClientTests: XCTestCase {
     }
 
 }
+
+extension JellyfinClientTests {
+    func testDownloadRequiresFreshExplicitPermission() async throws {
+        let item = try JSONDecoder().decode(MediaItem.self, from: Data(#"{"Id":"film-1","Type":"Movie"}"#.utf8))
+        for policy in [#"{"EnableContentDownloading":false}"#, "{}", "null"] {
+            let client = try client { request in
+                XCTAssertEqual(request.url?.path, "/jellyfin/Users/Me")
+                return (200, Data("{\"Id\":\"user-1\",\"Policy\":\(policy)}".utf8))
+            }
+            do { _ = try await client.downloadRequest(for: item); XCTFail("Expected denial") }
+            catch {
+                if policy.contains("false") { XCTAssertTrue(error is DownloadPermission) }
+                else { XCTAssertEqual(error as? ApertureError, .invalidResponse) }
+            }
+            await client.close()
+        }
+        let client = try client { _ in (200, Data(#"{"Id":"user-1","Policy":{"EnableContentDownloading":true}}"#.utf8)) }
+        let request = try await client.downloadRequest(for: item)
+        XCTAssertEqual(request.url?.path, "/jellyfin/Items/film-1/Download")
+        XCTAssertNotNil(request.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertNil(request.url?.query)
+        await client.close()
+    }
+    func testDownloadNetworkFailureIsNotPermissionDenial() async throws {
+        let client = try client { _ in throw URLError(.notConnectedToInternet) }
+        let episode = try JSONDecoder().decode(MediaItem.self, from: Data(#"{"Id":"ep-1","Type":"Episode"}"#.utf8))
+        do { _ = try await client.downloadRequest(for: episode); XCTFail("Expected network failure") }
+        catch { XCTAssertTrue(error is URLError); XCTAssertFalse(error is DownloadPermission) }
+        await client.close()
+    }
+    func testDiscoveryValidatesAddressesAndDeduplicatesCanonicalURL() throws {
+        let first = try XCTUnwrap(DiscoveredServer.parse(Data(#"{"Name":"Lab","Address":"http://LOCALHOST:8096/"}"#.utf8)))
+        let second = try XCTUnwrap(DiscoveredServer.parse(Data(#"{"Name":"Lab","Address":"http://localhost:8096"}"#.utf8)))
+        XCTAssertEqual(first.id, second.id)
+        XCTAssertEqual(first.name, "Lab")
+        for payload in [#"{"Address":"file:///tmp/x"}"#, #"{"Address":"http://user:password@localhost"}"#, "invalid", #"{"Name":"Lab"}"#] {
+            XCTAssertNil(DiscoveredServer.parse(Data(payload.utf8)))
+        }
+    }
+}

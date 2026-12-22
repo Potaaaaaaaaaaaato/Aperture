@@ -4,6 +4,7 @@ public struct JellyfinUser: Codable, Sendable {
     public let Id: String
     public let Name: String?
     public let Configuration: UserConfiguration?
+    public let Policy: UserPolicy?
 }
 
 public struct UserConfiguration: Codable, Sendable {
@@ -31,7 +32,7 @@ public struct ItemPage: Decodable, Sendable {
     public let TotalRecordCount: Int?
 }
 
-public struct MediaItem: Decodable, Identifiable, Hashable, Sendable {
+public struct MediaItem: Codable, Identifiable, Hashable, Sendable {
     public let Id: String
     public let Name: String?
     public let `Type`: String?
@@ -67,7 +68,7 @@ public struct MediaItem: Decodable, Identifiable, Hashable, Sendable {
         return "\(prefix) — \(name)"
     }
 
-    public struct ItemUserData: Decodable, Hashable, Sendable {
+    public struct ItemUserData: Codable, Hashable, Sendable {
         public let PlaybackPositionTicks: Int64?
         public let PlayedPercentage: Double?
         public let Played: Bool?
@@ -135,3 +136,5 @@ public enum MediaTime {
         return Int64(min(seconds * 10_000_000, Double(Int64.max - 1024)))
     }
 }
+
+public struct UserPolicy: Codable, Sendable { public let EnableContentDownloading: Bool? }

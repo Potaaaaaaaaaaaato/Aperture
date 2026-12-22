@@ -66,3 +66,69 @@ final class AppModel: ObservableObject {
         return "Une erreur est survenue. Veuillez réessayer."
     }
 }
+
+@MainActor
+final class LocalDiscoveryModel: ObservableObject {
+    @Published var servers: [DiscoveredServer] = []
+    @Published var searching = false
+    @Published var message: String?
+    private var operation: Task<Void, Never>?
+    private var generation = UUID()
+    func start() {
+        stop(); let generation = UUID(); self.generation = generation
+        servers = []; searching = true; message = nil
+        operation = Task { [self] in
+            do {
+                try await LocalServerDiscovery.search { [weak self] server in
+                    Task { @MainActor in
+                        guard let self, self.generation == generation else { return }
+                        if !self.servers.contains(where: { $0.id == server.id }) { self.servers.append(server) }
+                    }
+                }
+                guard !Task.isCancelled else { return }
+                searching = false
+                if servers.isEmpty { message = "Aucun serveur trouvé. Vérifiez l’accès au réseau local dans Réglages, votre réseau Wi-Fi ou Ethernet, ou saisissez l’adresse manuellement." }
+            } catch {
+                guard !Task.isCancelled else { return }
+                searching = false
+                if let error = error as? POSIXError, error.code == .EPERM || error.code == .EACCES {
+                    message = "La découverte locale est bloquée. Autorisez le réseau local dans Réglages et vérifiez les droits réseau de l’application. La saisie manuelle reste disponible."
+                } else { message = "La recherche locale a échoué. Vérifiez votre connexion réseau ou saisissez l’adresse manuellement." }
+            }
+        }
+    }
+    func stop() { generation = UUID(); operation?.cancel(); operation = nil; searching = false }
+}
+
+struct LocalDiscoveryView: View {
+    @Binding var server: String
+    @StateObject private var model = LocalDiscoveryModel()
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button(model.searching ? "Rechercher à nouveau" : "Rechercher les serveurs locaux", systemImage: "network") { model.start() }
+            if model.searching { ProgressView("Recherche locale…") }
+            ForEach(model.servers) { discovered in
+                Button { server = discovered.address.url.absoluteString } label: {
+                    VStack(alignment: .leading) {
+                        Text(discovered.name)
+                        Text(discovered.address.url.absoluteString).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let message = model.message { Text(message).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+        }
+        .task { model.start() }
+        .onDisappear { model.stop() }
+    }
+}
+
+// Inspect the login UI on a simulator without logging out or touching its saved session.
+enum LoginPreview {
+    static var enabled: Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        ProcessInfo.processInfo.arguments.contains("--preview-login")
+        #else
+        false
+        #endif
+    }
+}

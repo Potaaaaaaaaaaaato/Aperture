@@ -88,6 +88,7 @@ def configs(prefix, target=False, ios=False):
             })
         if ios:
             settings.update({'SDKROOT': 'iphoneos', 'IPHONEOS_DEPLOYMENT_TARGET': '26.0', 'PRODUCT_NAME': 'Aperture-iOS', 'PRODUCT_BUNDLE_IDENTIFIER': 'local.aperture.ios', 'TARGETED_DEVICE_FAMILY': '1,2', 'SUPPORTED_PLATFORMS': 'iphoneos iphonesimulator', 'INFOPLIST_FILE': 'Configuration/Info-iOS.plist', 'SUPPORTS_MACCATALYST': 'NO', 'SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD': 'NO'})
+            settings['CODE_SIGN_ENTITLEMENTS'] = 'Configuration/Aperture-iOS.entitlements'
             settings['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'Aperture-iOS'
             settings.pop('TVOS_DEPLOYMENT_TARGET', None)
         text = ' '.join(f'{key} = {quote(value)};' for key, value in settings.items())

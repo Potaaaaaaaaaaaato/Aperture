@@ -26,6 +26,7 @@ struct LoginView: View {
 
             VStack(alignment: .leading, spacing: 24) {
                 Text("Connexion à Jellyfin").font(.title2.bold())
+                LocalDiscoveryView(server: $server)
                 TextField("Adresse du serveur", text: $server)
                     .textContentType(.URL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($focused, equals: .server)
