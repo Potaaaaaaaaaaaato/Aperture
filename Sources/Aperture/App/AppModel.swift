@@ -77,6 +77,21 @@ final class LocalDiscoveryModel: ObservableObject {
     func start() {
         stop(); let generation = UUID(); self.generation = generation
         servers = []; searching = true; message = nil
+        #if DEBUG && targetEnvironment(simulator)
+        // Inspect each login layout without changing local network settings or saved sessions.
+        if LoginPreview.enabled {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("--preview-local-server"),
+               let fixture = DiscoveredServer.parse(Data(#"{"Name":"Jellyfin — serveur de démonstration","Address":"http://jellyfin.example:8096"}"#.utf8)) {
+                servers = [fixture]; searching = false
+                return
+            }
+            if arguments.contains("--preview-no-local-server") {
+                searching = false
+                return
+            }
+        }
+        #endif
         operation = Task { [self] in
             do {
                 try await LocalServerDiscovery.search { [weak self] server in
@@ -100,25 +115,75 @@ final class LocalDiscoveryModel: ObservableObject {
     func stop() { generation = UUID(); operation?.cancel(); operation = nil; searching = false }
 }
 
-struct LocalDiscoveryView: View {
-    @Binding var server: String
-    @StateObject private var model = LocalDiscoveryModel()
+enum LoginServerStep { case automatic, manual, credentials }
+
+struct LoginServerIdentity: View {
+    let server: DiscoveredServer
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button(model.searching ? "Rechercher à nouveau" : "Rechercher les serveurs locaux", systemImage: "network") { model.start() }
-            if model.searching { ProgressView("Recherche locale…") }
-            ForEach(model.servers) { discovered in
-                Button { server = discovered.address.url.absoluteString } label: {
-                    VStack(alignment: .leading) {
-                        Text(discovered.name)
-                        Text(discovered.address.url.absoluteString).font(.caption).foregroundStyle(.secondary)
+        HStack(spacing: 10) {
+            Image(systemName: "server.rack").font(.body).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(server.name).font(.body).lineLimit(2)
+                Text(server.address.url.absoluteString.replacingOccurrences(of: "^https?://", with: "", options: .regularExpression))
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+    }
+}
+
+struct LoginLocalServerChoice: View {
+    let servers: [DiscoveredServer]
+    @Binding var selectedID: String?
+    let connect: (DiscoveredServer) -> Void
+    let manual: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    private var selected: DiscoveredServer? { servers.first { $0.id == selectedID } ?? servers.first }
+
+    var body: some View {
+        VStack(spacing: 24) {
+            if servers.count == 1, let selected {
+                LoginServerIdentity(server: selected)
+            } else {
+                ForEach(servers) { server in
+                    Button { selectedID = server.id } label: {
+                        HStack {
+                            LoginServerIdentity(server: server)
+                            if selected?.id == server.id { Image(systemName: "checkmark") }
+                        }
                     }
+                    .accessibilityValue(selected?.id == server.id ? "Sélectionné" : "")
                 }
             }
-            if let message = model.message { Text(message).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            Button {
+                if let selected { connect(selected) }
+            } label: {
+                Text("Se connecter").frame(maxWidth: .infinity, minHeight: 32)
+            }
+            #if os(iOS)
+            .buttonStyle(.glassProminent)
+            .foregroundStyle(colorScheme == .dark ? .black : .white)
+            #endif
+            .disabled(selected == nil)
+            Button("Se connecter manuellement", systemImage: "keyboard", action: manual)
+                .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .task { model.start() }
-        .onDisappear { model.stop() }
+    }
+}
+
+struct LoginDiscoveryStatus: View {
+    @ObservedObject var discovery: LocalDiscoveryModel
+    var body: some View {
+        if discovery.searching, discovery.servers.isEmpty {
+            ProgressView("Recherche locale…")
+                .font(.footnote).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+        } else if let message = discovery.message {
+            Text(message).font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
