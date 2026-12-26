@@ -770,6 +770,7 @@ extension JellyfinClientTests {
         catch { XCTAssertTrue(error is URLError); XCTAssertFalse(error is DownloadPermission) }
         await client.close()
     }
+    #if false // Découverte automatique retirée, comme son implémentation.
     func testDiscoveryValidatesAddressesAndDeduplicatesCanonicalURL() throws {
         let first = try XCTUnwrap(DiscoveredServer.parse(Data(#"{"Name":"Lab","Address":"http://LOCALHOST:8096/"}"#.utf8)))
         let second = try XCTUnwrap(DiscoveredServer.parse(Data(#"{"Name":"Lab","Address":"http://localhost:8096"}"#.utf8)))
@@ -779,4 +780,5 @@ extension JellyfinClientTests {
             XCTAssertNil(DiscoveredServer.parse(Data(payload.utf8)))
         }
     }
+    #endif
 }

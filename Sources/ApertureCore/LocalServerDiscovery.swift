@@ -1,3 +1,6 @@
+// Découverte automatique retirée sur toutes les plateformes.
+// Code conservé désactivé ; aucune requête UDP n’est compilée.
+#if false
 import Foundation
 #if canImport(Darwin)
 import Darwin
@@ -58,4 +61,5 @@ public enum LocalServerDiscovery {
         }
     }
 }
+#endif
 #endif

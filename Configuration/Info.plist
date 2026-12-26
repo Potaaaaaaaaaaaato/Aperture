@@ -8,13 +8,13 @@
     <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.7.0</string>
-    <key>CFBundleVersion</key><string>8</string>
+    <key>CFBundleShortVersionString</key><string>0.7.1</string>
+    <key>CFBundleVersion</key><string>9</string>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>UIUserInterfaceStyle</key><string>Automatic</string>
     <key>UILaunchScreen</key><dict/>
     <key>NSAppTransportSecurity</key><dict>
         <key>NSAllowsArbitraryLoads</key><true/>
     </dict>
-    <key>NSLocalNetworkUsageDescription</key><string>Aperture recherche les serveurs Jellyfin sur votre réseau local et se connecte à votre bibliothèque.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Aperture se connecte à votre serveur Jellyfin sur le réseau local pour accéder à votre bibliothèque.</string>
 </dict></plist>

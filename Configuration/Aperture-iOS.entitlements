@@ -3,5 +3,4 @@
 <plist version="1.0"><dict>
     <key>application-identifier</key><string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string></array>
-    <key>com.apple.developer.networking.multicast</key><true/>
 </dict></plist>

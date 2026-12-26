@@ -35,10 +35,6 @@ struct MobileApertureApp: App {
 struct MobileLogin: View {
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var app: AppModel
-    @StateObject private var discovery = LocalDiscoveryModel()
-    @State private var step: LoginServerStep = .automatic
-    @State private var selectedServerID: String?
-    @State private var chosenServer: DiscoveredServer?
     @State private var server = ""
     @State private var username = ""
     @State private var password = ""
@@ -81,11 +77,7 @@ struct MobileLogin: View {
                 .environmentObject(app)
         }
         .fullScreenCover(item: $sample) { MobilePlayer(request: $0) }
-        .task { discovery.start() }
-        .onDisappear { discovery.stop(); loginTask?.cancel(); password = "" }
-        .onChange(of: server) { _, value in preserveManualEntry(value) }
-        .onChange(of: username) { _, value in preserveManualEntry(value) }
-        .onChange(of: password) { _, value in preserveManualEntry(value) }
+        .onDisappear { loginTask?.cancel(); password = "" }
     }
 
     private func identity(landscape: Bool) -> some View {
@@ -101,98 +93,44 @@ struct MobileLogin: View {
         .padding(.vertical, 24)
     }
 
-    private var showingLocalServers: Bool { step == .automatic && !discovery.servers.isEmpty }
-
     private var connectionForm: some View {
         VStack(alignment: .leading, spacing: 28) {
-            if showingLocalServers {
-                if UIDevice.current.userInterfaceIdiom == .pad {
-                    VStack(spacing: 28) {
-                        ForEach(discovery.servers) { discovered in
-                            MobileLocalServerCard(server: discovered) { chooseServer(discovered) }
-                        }
-                        HStack(spacing: 16) {
-                            Rectangle().fill(.primary.opacity(0.15)).frame(height: 1)
-                            Text("ou").font(.callout).foregroundStyle(.secondary)
-                            Rectangle().fill(.primary.opacity(0.15)).frame(height: 1)
-                        }
-                        .accessibilityHidden(true)
-                        Button("Se connecter manuellement", action: enterManually)
-                            .buttonStyle(.glass)
-                            .buttonBorderShape(.capsule)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .padding(.bottom, 28)
-                } else {
-                    LoginLocalServerChoice(servers: discovery.servers, selectedID: $selectedServerID,
-                                           connect: chooseServer, manual: enterManually)
-                }
-            } else {
-                if step == .credentials, UIDevice.current.userInterfaceIdiom != .pad, let chosenServer {
-                    LoginServerIdentity(server: chosenServer)
-                }
-                VStack(spacing: 16) {
-                    if step != .credentials {
-                        TextField("Adresse du serveur", text: $server, prompt: Text("Adresse du serveur").foregroundStyle(.secondary))
-                            .keyboardType(.URL).textContentType(.URL)
-                            .focused($field, equals: .server).submitLabel(.next)
-                            .onSubmit { field = .username }
-                            .mobileField()
-                    }
-                    TextField("Nom d’utilisateur", text: $username, prompt: Text("Nom d’utilisateur").foregroundStyle(.secondary))
-                        .textContentType(.username).focused($field, equals: .username)
-                        .submitLabel(.next).onSubmit { field = .password }
-                        .mobileField()
-                    SecureField("Mot de passe", text: $password, prompt: Text("Mot de passe").foregroundStyle(.secondary))
-                        .textContentType(.password).focused($field, equals: .password)
-                        .submitLabel(.go).onSubmit(connect)
-                        .mobileField()
-                }
-                .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .textFieldStyle(.plain)
-                if let message = error ?? app.error {
-                    Text(message).font(.callout).foregroundStyle(.secondary)
-                }
-                Button(action: connect) {
-                    HStack {
-                        Text(busy ? "Connexion…" : "Se connecter")
-                        if busy { ProgressView() }
-                    }.frame(maxWidth: .infinity, minHeight: 32)
-                }
-                .buttonStyle(.glassProminent).foregroundStyle(colorScheme == .dark ? .black : .white)
-                .disabled(busy || server.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || username.isEmpty)
-                Button("Connexion rapide Jellyfin", systemImage: "key.horizontal") { quickConnect = true }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .disabled(server.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                if step == .credentials {
-                    Button("Changer de serveur", systemImage: "arrow.left") {
-                        step = .automatic; password = ""; error = nil; field = nil
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                } else if step == .automatic {
-                    LoginDiscoveryStatus(discovery: discovery)
-                }
+            VStack(spacing: 16) {
+                TextField("Adresse du serveur", text: $server, prompt: Text("Adresse du serveur").foregroundStyle(.secondary))
+                    .keyboardType(.URL).textContentType(.URL)
+                    .focused($field, equals: .server).submitLabel(.next)
+                    .onSubmit { field = .username }
+                    .mobileField()
+                TextField("Nom d’utilisateur", text: $username, prompt: Text("Nom d’utilisateur").foregroundStyle(.secondary))
+                    .textContentType(.username).focused($field, equals: .username)
+                    .submitLabel(.next).onSubmit { field = .password }
+                    .mobileField()
+                SecureField("Mot de passe", text: $password, prompt: Text("Mot de passe").foregroundStyle(.secondary))
+                    .textContentType(.password).focused($field, equals: .password)
+                    .submitLabel(.go).onSubmit(connect)
+                    .mobileField()
             }
+            .textInputAutocapitalization(.never).autocorrectionDisabled()
+            .textFieldStyle(.plain)
+            if let message = error ?? app.error {
+                Text(message).font(.callout).foregroundStyle(.secondary)
+            }
+            Button(action: connect) {
+                HStack {
+                    Text(busy ? "Connexion…" : "Se connecter")
+                    if busy { ProgressView() }
+                }.frame(maxWidth: .infinity, minHeight: 32)
+            }
+            .buttonStyle(.glassProminent).foregroundStyle(colorScheme == .dark ? .black : .white)
+            .disabled(busy || server.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || username.isEmpty)
+            Button("Connexion rapide Jellyfin", systemImage: "key.horizontal") { quickConnect = true }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .disabled(server.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("Découvrir le lecteur", systemImage: "play.rectangle") { sample = .sample }
                 .frame(maxWidth: .infinity, minHeight: 44)
             Text("Connectez votre serveur Jellyfin pour retrouver vos films et vos séries.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
-    }
-
-    private func chooseServer(_ discovered: DiscoveredServer) {
-        step = .credentials; chosenServer = discovered; selectedServerID = discovered.id
-        server = discovered.address.url.absoluteString
-        password = ""; error = nil; field = nil
-    }
-
-    private func enterManually() {
-        step = .manual; password = ""; error = nil; field = nil
-    }
-
-    private func preserveManualEntry(_ value: String) {
-        // A late discovery must not replace a form the user has started filling in.
-        if step == .automatic, !value.isEmpty { step = .manual }
     }
 
     private func connect() {
@@ -203,44 +141,6 @@ struct MobileLogin: View {
             do { try await app.login(server: server, username: username, password: password); password = "" }
             catch { if !Task.isCancelled { self.error = AppModel.message(error) } }
         }
-    }
-}
-
-private struct MobileLocalServerCard: View {
-    let server: DiscoveredServer
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 16) {
-                Image(systemName: "server.rack")
-                    .font(.title2)
-                    .frame(width: 56, height: 56)
-                    .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
-                    .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.1)) }
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(server.name).font(.headline).lineLimit(2)
-                    Text(server.address.url.absoluteString.replacingOccurrences(of: "^https?://", with: "", options: .regularExpression))
-                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.body.weight(.medium)).foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(.primary)
-            .padding(20)
-            .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
-            .background(ApertureStyle.surface, in: RoundedRectangle(cornerRadius: 22))
-            .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(.primary.opacity(0.08)) }
-            .contentShape(RoundedRectangle(cornerRadius: 22))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Se connecter à ce serveur Jellyfin")
     }
 }
 
