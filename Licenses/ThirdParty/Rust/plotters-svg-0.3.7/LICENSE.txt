@@ -1,0 +1,5 @@
+Source: https://static.crates.io/crates/plotters-svg/plotters-svg-0.3.7.crate
+Archive SHA-256: 51bae2ac328883f7acdfea3d66a7c35751187f870bc81f94563733a154d7a670
+File: plotters-svg-0.3.7/LICENSE
+
+../LICENSE

@@ -1,0 +1,16 @@
+Source: https://github.com/gnutls/gnutls
+Revision: b841c70e101311f5711ad9fd5d24d33684c2c76d
+File: devel/perlasm/license-vpaes.txt
+
+######################################################################
+## Constant-time SSSE3 AES core implementation.
+## version 0.1
+##
+## By Mike Hamburg (Stanford University), 2009
+## Public domain.
+##
+## For details see http://shiftleft.org/papers/vector_aes/ and
+## http://crypto.stanford.edu/vpaes/.
+#
+# *** This file is auto-generated ***
+#

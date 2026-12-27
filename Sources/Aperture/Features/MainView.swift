@@ -473,6 +473,7 @@ struct SettingsView: View {
                         .foregroundColor(demoFocused ? .black : Color.primary)
                 }
                 .focused($demoFocused)
+                NavigationLink("Crédits et licences") { ApplicationCreditsView() }
             }
         }
         .background(ApertureStyle.background)

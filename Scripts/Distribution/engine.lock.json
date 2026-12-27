@@ -1,0 +1,125 @@
+{
+  "format": 1,
+  "recipe": "09331943dddcd51f75f70cdca535a7bc29be4fcf",
+  "archives": [
+    {
+      "name": "gmp",
+      "directory": "gmp-3.8.11",
+      "url": "https://github.com/mpvkit/gnutls-build/releases/download/3.8.11/gmp-all.zip",
+      "sha256": "cef5c3ff12260528a5971d2bd7bb3bc31ae85fac1235c06eff3de96c28c38aa2"
+    },
+    {
+      "name": "gnutls",
+      "directory": "gnutls-3.8.11",
+      "url": "https://github.com/mpvkit/gnutls-build/releases/download/3.8.11/gnutls-all.zip",
+      "sha256": "6e125d9d7be4e09e112950703b0563324f5a05e546782e542b353db360f59b59"
+    },
+    {
+      "name": "lcms2",
+      "directory": "lcms2-2.17.0",
+      "url": "https://github.com/mpvkit/lcms2-build/releases/download/2.17.0/lcms2-all.zip",
+      "sha256": "8c118b2c04e2440ecf25ffebfa7952ebb09aba83a71378e3b9ed45dae3a6115a"
+    },
+    {
+      "name": "libass",
+      "directory": "libass-0.17.4",
+      "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.4/libass-all.zip",
+      "sha256": "fdd0b89998f253ad07fb73a5044766911404f4f92f4037812ae960589595638e"
+    },
+    {
+      "name": "libbluray",
+      "directory": "libbluray-1.4.0",
+      "url": "https://github.com/mpvkit/libbluray-build/releases/download/1.4.0/libbluray-all.zip",
+      "sha256": "c0302f43258ba41d9661dea0be4a7c9c1dd59d30d284ecfbf7319157c8e8a8de"
+    },
+    {
+      "name": "libdav1d",
+      "directory": "libdav1d-1.5.2-xcode",
+      "url": "https://github.com/mpvkit/libdav1d-build/releases/download/1.5.2-xcode/libdav1d-all.zip",
+      "sha256": "52ad3643dc9f9756b7b40c8375c54c8d8a4b200c4c73e94735e35005cc74aecc"
+    },
+    {
+      "name": "libfreetype",
+      "directory": "libfreetype-0.17.4",
+      "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.4/libfreetype-all.zip",
+      "sha256": "f0eec59e51f4137ba57afa849393ba4815c25418870b9511990bd4ebeacdbfaf"
+    },
+    {
+      "name": "libfribidi",
+      "directory": "libfribidi-0.17.4",
+      "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.4/libfribidi-all.zip",
+      "sha256": "e20ccc160ea2995f2ef2c5ee0ec50f307cbc10c371fb299b5df62546de07d59d"
+    },
+    {
+      "name": "libharfbuzz",
+      "directory": "libharfbuzz-0.17.4",
+      "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.4/libharfbuzz-all.zip",
+      "sha256": "c1f56b4f47b64b15e0be16a93703a6db484079878de16b6d598d22055d86f24c"
+    },
+    {
+      "name": "libluajit",
+      "directory": "libluajit-2.1.0-xcode",
+      "url": "https://github.com/mpvkit/libluajit-build/releases/download/2.1.0-xcode/libluajit-all.zip",
+      "sha256": "e4dc3a930e699dbfa76cce4b6e583589d8093bd7e6e4b7fc5778c890d7d93430"
+    },
+    {
+      "name": "libplacebo",
+      "directory": "libplacebo-7.360.1",
+      "url": "https://github.com/mpvkit/libplacebo-build/releases/download/7.360.1/libplacebo-all.zip",
+      "sha256": "cdb8a07563bca119ca909ab4a3503825c27678736cdab294338b0a7dbe2cf35c"
+    },
+    {
+      "name": "libshaderc",
+      "directory": "libshaderc-2025.5.0",
+      "url": "https://github.com/mpvkit/libshaderc-build/releases/download/2025.5.0/libshaderc-all.zip",
+      "sha256": "1079da73a292e5b2cea6a02fa2208c4935ead79a98043f81708424510e0ab53f"
+    },
+    {
+      "name": "libsmbclient",
+      "directory": "libsmbclient-4.15.13-2512",
+      "url": "https://github.com/mpvkit/libsmbclient-build/releases/download/4.15.13-2512/libsmbclient-all.zip",
+      "sha256": "6861f0b0e45abd3248a8160d1c0b4ede66eef5163f04598830883a951607cef9"
+    },
+    {
+      "name": "libuchardet",
+      "directory": "libuchardet-0.0.8-xcode",
+      "url": "https://github.com/mpvkit/libuchardet-build/releases/download/0.0.8-xcode/libuchardet-all.zip",
+      "sha256": "2e530b2d5448a1ca9d1f0a6b3ddf80729a870a6ec6c0f8555bc89c58143f01d1"
+    },
+    {
+      "name": "libunibreak",
+      "directory": "libunibreak-0.17.4",
+      "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.4/libunibreak-all.zip",
+      "sha256": "06f7e68102bb9f9f963b2517455dc543f438f7beccd002edcd63dcd1cbccd9a5"
+    },
+    {
+      "name": "nettle",
+      "directory": "nettle-3.8.11",
+      "url": "https://github.com/mpvkit/gnutls-build/releases/download/3.8.11/nettle-all.zip",
+      "sha256": "7c1606e5acdc0be563f5a6bb19cd2fe3e1e93b30154ac22fc2f80bffcf3151c2"
+    },
+    {
+      "name": "openssl",
+      "directory": "openssl-3.3.5",
+      "url": "https://github.com/mpvkit/openssl-build/releases/download/3.3.5/openssl-all.zip",
+      "sha256": "8bc37424aa98fdeac17fd00fbeea7b784a39f1f800cc7f9e0c948d3b169c6f2f"
+    },
+    {
+      "name": "vulkan",
+      "directory": "vulkan-1.4.1",
+      "url": "https://github.com/mpvkit/moltenvk-build/releases/download/1.4.1/MoltenVK-all.zip",
+      "sha256": "9f65e1025f49c55394da475e40fbe1da8dbd10382d730ce81ebc4c5ac40104d1"
+    }
+  ],
+  "uavs3d": {
+    "directory": "libuavs3d-1.2.1-xcode",
+    "source": "0e20d2c291853f196c68922a264bcd8471d75b68"
+  },
+  "libdovi": {
+    "directory": "libdovi-3.3.2",
+    "source": "4fd2b2235c9f93582dd4a00e65ee34a07800afd7",
+    "rust_toolchain": "nightly-2025-12-22",
+    "rust_revision": "a6525d5264da34f51ad48c178281d3c6323dbfcf",
+    "cargo_c": "0.10.17"
+  }
+}

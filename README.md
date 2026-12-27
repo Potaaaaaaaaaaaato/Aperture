@@ -76,7 +76,21 @@ Connectez-vous avec votre compte Jellyfin ou utilisez la connexion rapide si vot
 
 ## Installation
 
-Aperture est en développement actif. Ce dépôt fournit le code source commun aux trois plateformes, plutôt qu’une application prête à installer. L’installation pour un usage local nécessite un Mac et Xcode.
+Aperture est en développement actif. Ce dépôt fournit le code source commun aux trois plateformes. Vous pouvez compiler l’application avec Xcode ou utiliser les fichiers d’installation des versions publiées.
+
+### Fichiers d’installation (IPA)
+
+Les fichiers d’installation des versions publiées seront disponibles dans les
+[Releases GitHub](https://github.com/Potaaaaaaaaaaaato/Aperture/releases) :
+un IPA pour **iPhone et iPad**, un autre pour **Apple TV**, accompagnés de leurs
+sources correspondantes et de toutes les licences. Les IPA sont **non signés** :
+vous devez les signer avec votre propre configuration Apple avant de les installer.
+
+Aucune Release n’est encore proposée pour cette nouvelle chaîne de compilation.
+En attendant, les compilations manuelles peuvent être récupérées dans les
+[artefacts GitHub Actions](https://github.com/Potaaaaaaaaaaaato/Aperture/actions/workflows/gpl-ipa.yml),
+après connexion à GitHub. Les instructions et conditions de redistribution figurent
+dans le [guide des IPA et des sources](docs/DISTRIBUTION.md).
 
 ### Ce qu’il vous faut
 
@@ -88,11 +102,16 @@ Aperture est en développement actif. Ce dépôt fournit le code source commun a
 
 ### Installer avec Xcode
 
-1. Récupérez les sources de la branche **main**, commune à l’Apple TV, à l’iPhone et à l’iPad :
+1. Récupérez les sources de la branche **main**, commune à l’Apple TV, à l’iPhone et à l’iPad. Avant `prepare_mpv.sh`, reconstruisez le moteur GPL en suivant le [guide de compilation](docs/DISTRIBUTION.md#exécution-locale) :
 
    ```sh
    git clone --branch main https://github.com/Potaaaaaaaaaaaato/Aperture.git
    cd Aperture
+   ```
+
+   Reconstruisez ensuite le moteur selon le guide ci-dessus, puis ouvrez le projet :
+
+   ```sh
    bash Scripts/prepare_mpv.sh
    open Aperture.xcodeproj
    ```
@@ -106,7 +125,7 @@ L’interface est actuellement en français. Les formats disponibles et certaine
 
 Pour les commandes détaillées et l’architecture du projet commun, consultez le [guide de compilation](docs/BUILDING.md).
 
-La dépendance vidéo actuelle présente des restrictions de redistribution : ne redistribuez pas son binaire ni une application liée avant leur résolution. Les détails figurent dans le [guide de compilation](docs/BUILDING.md#dépendances-tierces-et-redistribution) et l’[inventaire des dépendances](DEPENDENCIES.md).
+La [chaîne de compilation GPL](docs/DISTRIBUTION.md) prépare des IPA non signés accompagnés de toutes leurs sources et licences. Le moteur est reconstruit sans l’option nonfree ; l’ancien binaire amont est exclu. La signature et l’installation sur appareil restent à effectuer avec votre propre configuration Apple.
 
 ## Un projet indépendant
 

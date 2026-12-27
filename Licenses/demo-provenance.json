@@ -1,0 +1,25 @@
+{
+  "title": "Serene Mountain Landscape with Snowy Peaks",
+  "creator": "Alexander Gluschenko",
+  "source_url": "https://www.pexels.com/video/serene-mountain-landscape-with-snowy-peaks-30308481/",
+  "license": "Pexels License",
+  "license_url": "https://www.pexels.com/license/",
+  "checked_on": "2026-12-27",
+  "original": {
+    "filename": "12992528_3840_2160_30fps.mp4",
+    "bytes": 144026024,
+    "sha256": "6c99c84e76f9d1b82a8fa9ef21a91c8419f792962132ab5667b7e9dfd0689eaa",
+    "download_url": "https://videos.pexels.com/video-files/30308481/12992528_3840_2160_30fps.mp4"
+  },
+  "embedded": {
+    "path": "Sources/Aperture/Resources/sample.mp4",
+    "bytes": 8061363,
+    "sha256": "729d898a8ec27dd7fc607b728d6bbc36b0591d23bf1915dfb04cb9e1c18d40c5",
+    "width": 1280,
+    "height": 720,
+    "duration_seconds": 31.8983333333,
+    "codec": "H.264",
+    "audio_tracks": 0
+  },
+  "conversion": "swift Scripts/compress_demo.swift input.mp4 output.mp4"
+}

@@ -1,0 +1,18 @@
+Source: https://github.com/harfbuzz/harfbuzz
+Revision: 1d665c2b521512cdd56964138fc601debd1f1177
+File: AUTHORS
+
+Behdad Esfahbod
+David Corbett
+David Turner
+Ebrahim Byagowi
+Garret Rieger
+Jonathan Kew
+Khaled Hosny
+Lars Knoll
+Martin Hosken
+Owen Taylor
+Roderick Sheeter
+Roozbeh Pournader
+Simon Hausmann
+Werner Lemberg

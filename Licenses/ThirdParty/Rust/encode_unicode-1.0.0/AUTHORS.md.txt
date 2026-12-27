@@ -1,0 +1,8 @@
+Source: https://static.crates.io/crates/encode_unicode/encode_unicode-1.0.0.crate
+Archive SHA-256: 34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0
+File: encode_unicode-1.0.0/AUTHORS.md
+
+# The encode_unicode Developers
+
+* Torbjørn Birch Moltu
+* Aljoscha Meyer

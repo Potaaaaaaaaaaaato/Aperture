@@ -1,0 +1,16 @@
+Source: https://gitlab.com/gnutls/libtasn1.git
+Revision: 6b45b25e94ea538192cc0f97e9ad57171d1c6374
+File: AUTHORS
+
+Original authors:
+Fabio Fiorina <fiorinaf@gnutls.org>
+Nikos Mavrogiannopoulos <nmav@gnutls.org>
+
+Current maintainer:
+Simon Josefsson <simon@josefsson.org>
+
+----------------------------------------------------------------------
+Copyright (C) 2002-2025 Free Software Foundation, Inc.
+Copying and distribution of this file, with or without modification,
+are permitted in any medium without royalty provided the copyright
+notice and this notice are preserved.

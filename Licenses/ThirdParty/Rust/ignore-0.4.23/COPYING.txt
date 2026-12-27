@@ -1,0 +1,7 @@
+Source: https://static.crates.io/crates/ignore/ignore-0.4.23.crate
+Archive SHA-256: 6d89fd380afde86567dfba715db065673989d6253f42b88179abd3eae47bda4b
+File: ignore-0.4.23/COPYING
+
+This project is dual-licensed under the Unlicense and MIT licenses.
+
+You may use this code under the terms of either license.

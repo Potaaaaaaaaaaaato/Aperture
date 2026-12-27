@@ -32,7 +32,7 @@
 34A04005BCAF206EEC990BD9 = { isa = PBXNativeTarget; name = Aperture; productName = Aperture; productReference = A8792157CB4F27FB949C035F; productType = "com.apple.product-type.application"; buildConfigurationList = CE4CD5ACDBC4A8D938AD23C0; buildPhases = (84931E516A6228F5034AA7A9,749149AF807FB9810F3C0C17,D0277044C3B699470DFA8163,); buildRules = (); dependencies = (); packageProductDependencies = (8C94C1CB58068BBDEBFC584F,); };
 37DFAC963536C3689C9C7B73 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Aperture/Playback/MPV/MPVNowPlayingManager.swift"; sourceTree = SOURCE_ROOT; };
 401B43ACB1E5072CB57ADB53 = { isa = PBXBuildFile; fileRef = 1E099926CAF6C23CA99F3EA1; };
-41D311A605520FC7B8B9A980 = { isa = PBXGroup; name = Resources; children = (155760EFC942BA0E60A45209,2E13AAFBD949A04B414286C9,C37962F7D64EE621D5BC4076,51A060AC93F21F2652AA2FC3,195AAC2AAA90A322D671627F,EA7BDDF757E1C206491C54C1,); sourceTree = "<group>"; };
+41D311A605520FC7B8B9A980 = { isa = PBXGroup; name = Resources; children = (FC3639C0E704AFBFE1B482F0,155760EFC942BA0E60A45209,2E13AAFBD949A04B414286C9,C37962F7D64EE621D5BC4076,51A060AC93F21F2652AA2FC3,195AAC2AAA90A322D671627F,EA7BDDF757E1C206491C54C1,); sourceTree = "<group>"; };
 43847998B34D414951998635 = { isa = PBXBuildFile; fileRef = FCAF009520CAF2F8E040018E; };
 43C6503C9A1D9D59A19B67C7 = { isa = PBXFileReference; lastKnownFileType = "wrapper.framework"; path = "System/Library/Frameworks/AVKit.framework"; sourceTree = SDKROOT; };
 44796ECC560AE03C88EAB22A = { isa = PBXFileReference; lastKnownFileType = "wrapper.framework"; path = "System/Library/Frameworks/CoreAudio.framework"; sourceTree = SDKROOT; };
@@ -80,6 +80,7 @@
 8BEC4A4740D88B9C46F756D8 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Aperture/Playback/MPV/SubtitleLayout.swift"; sourceTree = SOURCE_ROOT; };
 8C8F3597F4BF583E28E2255D = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Aperture/Playback/PlaybackTimeline.swift"; sourceTree = SOURCE_ROOT; };
 8C94C1CB58068BBDEBFC584F = { isa = XCSwiftPackageProductDependency; productName = ApertureCore; };
+8F700BA40D9438B50FB54E14 = { isa = PBXBuildFile; fileRef = FC3639C0E704AFBFE1B482F0; };
 9300060D3BF79B78FFEB8F6D = { isa = PBXBuildFile; fileRef = CAE6D5C8B9689B2F988D7424; };
 93717482232F50466EDFDA48 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Aperture/Playback/MPV/PiPController.swift"; sourceTree = SOURCE_ROOT; };
 945A5ACA886A526AFF31FD28 = { isa = PBXFileReference; lastKnownFileType = "wrapper.framework"; path = "System/Library/Frameworks/CoreGraphics.framework"; sourceTree = SDKROOT; };
@@ -116,7 +117,7 @@ CACF6988B1772B7BC8F2D018 = { isa = PBXBuildFile; fileRef = 77AE5BDD50484E5C711DE
 CAE6D5C8B9689B2F988D7424 = { isa = PBXFileReference; lastKnownFileType = "wrapper.framework"; path = "System/Library/Frameworks/MediaPlayer.framework"; sourceTree = SDKROOT; };
 CB879EB4231EA600FB6C9C2D = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Aperture/App/AppModel.swift"; sourceTree = SOURCE_ROOT; };
 CE4CD5ACDBC4A8D938AD23C0 = { isa = XCConfigurationList; buildConfigurations = (EDDA600A3F771F810A8065C9,594BCDCC96599D88EF772A08,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-D0277044C3B699470DFA8163 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (CA8BABC26AC96E3286AF84CB,9DDDE5E96BD48EE93EE0ECA3,2475DFABF5421EDAFAD7A5F4,F2D89229D1D9F669F2918AF2,D3A939E919259983FA82E70C,4F386AF5EAD92C6D6ED78C1C,); runOnlyForDeploymentPostprocessing = 0; };
+D0277044C3B699470DFA8163 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (8F700BA40D9438B50FB54E14,CA8BABC26AC96E3286AF84CB,9DDDE5E96BD48EE93EE0ECA3,2475DFABF5421EDAFAD7A5F4,F2D89229D1D9F669F2918AF2,D3A939E919259983FA82E70C,4F386AF5EAD92C6D6ED78C1C,); runOnlyForDeploymentPostprocessing = 0; };
 D264170738D43A382CD61D20 = { isa = PBXBuildFile; fileRef = 5EABBA5259DF7755B03209D4; };
 D3A939E919259983FA82E70C = { isa = PBXBuildFile; fileRef = 195AAC2AAA90A322D671627F; };
 D3D4014441AEFCC7BA288ED4 = { isa = PBXBuildFile; fileRef = 9EC600CD1976597BBB2F9B8C; };
@@ -145,5 +146,6 @@ F59DC37F7CC4A637FEF3EEA3 = { isa = PBXFileReference; lastKnownFileType = sourcec
 F8139C23B92052200AF406C1 = { isa = PBXBuildFile; fileRef = B7847B6A12369A0571E662FD; };
 F8AF2841784AA1FFD0CD7105 = { isa = PBXBuildFile; fileRef = 53593C568DEC0F62F055B9EB; };
 F905B102B4F13BD6617D8EB3 = { isa = XCConfigurationList; buildConfigurations = (2B23A31EEC75B029432F2445,07CA1E69F6068DEA30A4DA6B,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+FC3639C0E704AFBFE1B482F0 = { isa = PBXFileReference; path = "Sources/Aperture/Resources/ApplicationCredits.txt"; sourceTree = SOURCE_ROOT; };
 FCAF009520CAF2F8E040018E = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Aperture/Playback/MPV/PlayerPreset.swift"; sourceTree = SOURCE_ROOT; };
 }; rootObject = 244210E48437B6556980A702; }

@@ -1,0 +1,7 @@
+Source: https://static.crates.io/crates/same-file/same-file-1.0.6.crate
+Archive SHA-256: 93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502
+File: same-file-1.0.6/COPYING
+
+This project is dual-licensed under the Unlicense and MIT licenses.
+
+You may use this code under the terms of either license.

@@ -1,0 +1,5 @@
+Source: https://static.crates.io/crates/plotters-bitmap/plotters-bitmap-0.3.7.crate
+Archive SHA-256: 72ce181e3f6bf82d6c1dc569103ca7b1bd964c60ba03d7e6cdfbb3e3eb7f7405
+File: plotters-bitmap-0.3.7/LICENSE
+
+../LICENSE

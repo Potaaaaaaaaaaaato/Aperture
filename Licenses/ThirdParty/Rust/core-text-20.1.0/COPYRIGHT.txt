@@ -1,0 +1,9 @@
+Source: https://static.crates.io/crates/core-text/core-text-20.1.0.crate
+Archive SHA-256: c9d2790b5c08465d49f8dc05c8bcae9fea467855947db39b0f8145c091aaced5
+File: core-text-20.1.0/COPYRIGHT
+
+Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
+http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
+<LICENSE-MIT or http://opensource.org/licenses/MIT>, at your
+option. All files in the project carrying such notice may not be
+copied, modified, or distributed except according to those terms.

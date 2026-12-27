@@ -54,3 +54,72 @@ enum AppAppearance: String, CaseIterable {
         switch self { case .system: return nil; case .light: return .light; case .dark: return .dark }
     }
 }
+
+
+struct ApplicationCreditsView: View {
+    private static let pages: [String] = {
+        guard let url = Bundle.main.url(forResource: "ApplicationCredits", withExtension: "txt"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else {
+            return ["Les crédits sont indisponibles dans cette installation."]
+        }
+        var result: [String] = []
+        var page = ""
+        var lines = 0
+        for line in text.components(separatedBy: "\n") {
+            if (page.count + line.count > 800 || lines >= 12), !page.isEmpty {
+                result.append(page)
+                page = ""
+                lines = 0
+            }
+            page += line + "\n"
+            lines += 1
+        }
+        if !page.isEmpty { result.append(page) }
+        return result
+    }()
+
+    #if os(tvOS)
+    @State private var page = 0
+    @FocusState private var readerFocused: Bool
+    #endif
+
+    var body: some View {
+        #if os(tvOS)
+        VStack(alignment: .leading, spacing: 24) {
+            Text(Self.pages[page])
+                .font(.body)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            Text("↑ ↓ Faire défiler · Page \(page + 1) sur \(Self.pages.count)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(48)
+        .focusable()
+        .focused($readerFocused)
+        .focusEffectDisabled()
+        .defaultFocus($readerFocused, true)
+        .onAppear { readerFocused = true }
+        .onMoveCommand { direction in
+            switch direction {
+            case .down, .right: page = min(page + 1, Self.pages.count - 1)
+            case .up, .left: page = max(page - 1, 0)
+            default: break
+            }
+        }
+        .navigationTitle("Crédits et licences")
+        #else
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 24) {
+                ForEach(Self.pages.indices, id: \.self) { index in
+                    Text(Self.pages[index])
+                        .font(.body)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+            }
+            .padding()
+        }
+        .navigationTitle("Crédits et licences")
+        #endif
+    }
+}

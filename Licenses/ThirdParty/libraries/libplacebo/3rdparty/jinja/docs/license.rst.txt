@@ -1,0 +1,9 @@
+Source: https://github.com/pallets/jinja
+Revision: 15206881c006c79667fe5154fe80c01c65410679
+File: docs/license.rst
+
+BSD-3-Clause License
+====================
+
+.. literalinclude:: ../LICENSE.txt
+    :language: text

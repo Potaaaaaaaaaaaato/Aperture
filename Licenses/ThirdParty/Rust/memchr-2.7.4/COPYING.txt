@@ -1,0 +1,7 @@
+Source: https://static.crates.io/crates/memchr/memchr-2.7.4.crate
+Archive SHA-256: 78ca9ab1a0babb1e7d5695e3530886289c18cf2f87ec19a575a0abdce112e3a3
+File: memchr-2.7.4/COPYING
+
+This project is dual-licensed under the Unlicense and MIT licenses.
+
+You may use this code under the terms of either license.

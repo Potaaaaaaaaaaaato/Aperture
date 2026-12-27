@@ -1,0 +1,8 @@
+Source: https://github.com/samba-team/samba
+Revision: 861b4f9fde0128609abcb4eafce6192fbf0a959a
+File: source4/heimdal/lib/hcrypto/libtommath/LICENSE
+
+LibTomMath is hereby released into the Public Domain.  
+
+-- Tom St Denis
+

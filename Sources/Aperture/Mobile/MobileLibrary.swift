@@ -572,6 +572,7 @@ struct MobileSettings: View {
                     languageOptions(selected: app.preferences.audioLanguage)
                 }
                 Toggle("Zoom automatique 4:3 → 16:9", isOn: $app.preferences.autoZoomFourByThree)
+                    .tint(.green)
                 Picker("Débit maximal", selection: $app.preferences.quality) {
                     ForEach(PlaybackPreferences.Quality.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
@@ -629,6 +630,7 @@ struct MobileSettings: View {
                 Text("Aperture " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
                 Text("Client Jellyfin natif").foregroundStyle(.secondary)
                 Button("Lire la vidéo de démonstration") { sample = .sample }
+                NavigationLink("Crédits et licences") { ApplicationCreditsView() }
             }
         }
         .navigationTitle("Paramètres")

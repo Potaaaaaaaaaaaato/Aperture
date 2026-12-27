@@ -1,0 +1,12 @@
+Source: https://static.crates.io/crates/bstr/bstr-1.12.0.crate
+Archive SHA-256: 234113d19d0d7d613b40e86fb654acf958910802bcceab913a4f9e7cda03b1a4
+File: bstr-1.12.0/COPYING
+
+This project is licensed under either of
+
+ * Apache License, Version 2.0, ([LICENSE-APACHE](LICENSE-APACHE) or
+   https://www.apache.org/licenses/LICENSE-2.0)
+ * MIT license ([LICENSE-MIT](LICENSE-MIT) or
+   https://opensource.org/licenses/MIT)
+
+at your option.

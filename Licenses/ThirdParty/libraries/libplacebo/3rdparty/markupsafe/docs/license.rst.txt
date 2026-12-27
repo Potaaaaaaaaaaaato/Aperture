@@ -1,0 +1,9 @@
+Source: https://github.com/pallets/markupsafe
+Revision: 297fc8e356e6836a62087949245d09a28e9f1b13
+File: docs/license.rst
+
+BSD-3-Clause License
+====================
+
+.. literalinclude:::: ../LICENSE.txt
+    :language: text

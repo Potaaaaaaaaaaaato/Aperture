@@ -1,24 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-archive_url='https://github.com/streamyfin/MPVKit/releases/download/0.41.0-av5/MPVKit.xcframework.zip'
-archive_sha='80a79fbb34b1a3ae84744fe7bb9d365d2a006a5f617460933b7ce777251d3618'
-archive_dir=$(mktemp -d "${TMPDIR:-/tmp}/aperture-mpv.XXXXXX")
-trap 'rm -rf "$archive_dir"' EXIT
-curl --fail --location --retry 2 --connect-timeout 20 --max-time 300 "$archive_url" -o "$archive_dir/mpv.zip"
-actual_sha=$(shasum -a 256 "$archive_dir/mpv.zip" | cut -d ' ' -f 1)
-if [[ "$actual_sha" != "$archive_sha" ]]; then
-    echo 'MPVKit checksum mismatch; the dependency was not installed.' >&2
+# Never download the historical nonfree MPVKit release.
+archive_path="${APERTURE_MPV_ARCHIVE:-.local/dependencies/MPVKit-0.41.0-av5-gpl.zip}"
+receipt="${APERTURE_MPV_RECEIPT:-${archive_path}.json}"
+if [[ ! -f "$archive_path" || ! -f "$receipt" ]]; then
+    echo 'GPL engine missing. Run python3 Scripts/Distribution/build_mpv.py first.' >&2
     exit 1
 fi
+python3 Scripts/Distribution/verify_mpv.py "$archive_path" "$receipt"
 mkdir -p Vendor
-unzip -qo "$archive_dir/mpv.zip" 'MPVKit.xcframework/tvos-*/*' 'MPVKit.xcframework/ios-*/*' 'MPVKit.xcframework/Info.plist' -d Vendor
-python3 - <<'PY'
-from pathlib import Path
-import plistlib
-p = Path('Vendor/MPVKit.xcframework/Info.plist')
-info = plistlib.loads(p.read_bytes())
-info['AvailableLibraries'] = [x for x in info['AvailableLibraries'] if x['SupportedPlatform'] in ('tvos', 'ios')]
-p.write_bytes(plistlib.dumps(info))
-PY
-echo 'MPVKit 0.41.0-av5: iOS and tvOS device and simulator slices ready (local development only; not redistributable).'
+unzip -qo "$archive_path" -d Vendor
+printf '%s\n' 'MPVKit GPL: verified iOS/tvOS device and simulator slices installed.'

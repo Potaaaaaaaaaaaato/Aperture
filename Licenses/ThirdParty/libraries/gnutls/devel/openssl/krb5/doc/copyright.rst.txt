@@ -1,0 +1,12 @@
+Source: https://github.com/krb5/krb5
+Revision: aa9b4a2a64046afd2fab7cb49c346295874a5fb6
+File: doc/copyright.rst
+
+Copyright
+=========
+
+Copyright |copy| 1985-2021 by the Massachusetts Institute of
+Technology and its contributors.  All rights reserved.
+
+See :ref:`mitK5license` for additional copyright and license
+information.

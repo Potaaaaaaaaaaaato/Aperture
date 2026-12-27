@@ -1,0 +1,9 @@
+Source: https://static.crates.io/crates/core-graphics/core-graphics-0.23.2.crate
+Archive SHA-256: c07782be35f9e1140080c6b96f0d44b739e2278479f64e02fdab4e32dfd8b081
+File: core-graphics-0.23.2/COPYRIGHT
+
+Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
+http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
+<LICENSE-MIT or http://opensource.org/licenses/MIT>, at your
+option. All files in the project carrying such notice may not be
+copied, modified, or distributed except according to those terms.

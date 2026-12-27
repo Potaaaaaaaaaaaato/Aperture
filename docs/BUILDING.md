@@ -10,14 +10,14 @@ Le cache mémoire des illustrations est borné et les miniatures sont décodées
 
 ### Prérequis et dépendances
 
-- Mac avec Xcode et SDK tvOS. Xcode **27.2 (27B52)** est l’outil utilisé pour cette préparation ; les versions antérieures n’ont pas été vérifiées. Python 3 est nécessaire aux scripts. Le manifeste Swift demande les outils Swift 5.9 minimum.
+- Mac avec Xcode et SDK tvOS. Xcode **27.3 (27C47)** est l’outil utilisé pour cette préparation ; les versions antérieures n’ont pas été vérifiées. Python 3 est nécessaire aux scripts. Le manifeste Swift demande les outils Swift 5.9 minimum.
 - Simulateur tvOS, ou Apple TV respectant la cible minimale avec votre propre configuration de signature Apple.
 - Serveur Jellyfin accessible et compte autorisé à lire les médias. Adresse et identifiants sont saisis à l’exécution ; aucun n’est inclus.
-- Accès Internet pour récupérer MPVKit **0.41.0-av5**, qui regroupe libmpv, FFmpeg et leurs bibliothèques. Quatre polices Noto intégrées servent aux sous-titres. Aucun CocoaPods, npm ou dossier local Streamyfin n’est nécessaire.
+- Accès Internet pour récupérer les sources et entrées figées de la reconstruction GPL de MPVKit **0.41.0-av5**, qui regroupe libmpv, FFmpeg et leurs bibliothèques. Quatre polices Noto intégrées servent aux sous-titres. Aucun CocoaPods, npm ou dossier local Streamyfin n’est nécessaire.
 
 ### Compilation et installation
 
-Depuis la racine du dépôt, exécuter `bash Scripts/prepare_mpv.sh`, puis `open Aperture.xcodeproj`. Le script récupère la version figée et vérifie son SHA-256 ; tant que le problème de redistribution subsiste, cet usage reste réservé à la vérification locale.
+Depuis la racine du dépôt, reconstruire le moteur GPL selon [DISTRIBUTION.md](DISTRIBUTION.md), puis exécuter `bash Scripts/prepare_mpv.sh` et ouvrir `Aperture.xcodeproj`. Le script installe uniquement une archive GPL accompagnée de son relevé de construction ; il refuse l’ancien moteur nonfree. Les sources et recettes complètes sont figées dans `Scripts/Distribution/`.
 
 Choisir le schéma partagé **Aperture**, un simulateur Apple TV installé, puis Run. Pour votre Apple TV, sélectionner votre Development Team et un identifiant de bundle unique dans Signing & Capabilities, jumeler l’appareil avec Xcode, le sélectionner puis Run. La signature utilise les substitutions Xcode ; aucun identifiant d’équipe personnel, certificat ou profil n’est fourni. Ne pas versionner vos réglages de signature ou d’utilisateur.
 
@@ -39,11 +39,11 @@ swift test --scratch-path .build/core
 
 Ces compilations n’installent pas l’application et ne valident pas le trousseau. L’exécution sur simulateur nécessite une signature adaptée. Après ajout de sources ou ressources, régénérer le projet avec `python3 Scripts/generate_project.py` et réappliquer au besoin vos réglages privés de signature.
 
-La vidéo de démonstration `Sources/Aperture/Resources/sample.mp4` est incluse et embarquée dans l’application (1 773 634 octets, environ 1,77 Mo). L’entrée « Lire la vidéo de démonstration » dans les paramètres (ou « Découvrir le lecteur » avant connexion) permet de vérifier le lecteur sans serveur Jellyfin. Les autres vidéos de test restent exclues ; la lecture de la bibliothèque Jellyfin est indépendante de cet échantillon. Sa provenance figure dans les [mentions tierces](../THIRD_PARTY_NOTICES.md).
+La vidéo de démonstration `Sources/Aperture/Resources/sample.mp4` est incluse et embarquée dans l’application (8061363 octets, environ 8.1 Mo, H.264 720p). L’entrée « Lire la vidéo de démonstration » dans les paramètres (ou « Découvrir le lecteur » avant connexion) permet de vérifier le lecteur sans serveur Jellyfin. Les autres vidéos de test restent exclues ; la lecture de la bibliothèque Jellyfin est indépendante de cet échantillon. Sa provenance figure dans les [mentions tierces](../THIRD_PARTY_NOTICES.md).
 
 ### Dépendances tierces et redistribution
 
-Le dépôt source ne contient aucun binaire MPVKit ou d’application. L’artefact MPVKit figé porte la mention `nonfree and unredistributable` ; ne pas le redistribuer, ni une application liée, avant résolution de ce point. L’hébergement des sources est distinct de la distribution d’un binaire. Voir les [mentions tierces](../THIRD_PARTY_NOTICES.md) et l’[inventaire des dépendances](../DEPENDENCIES.md).
+Le dépôt source ne contient aucun binaire MPVKit ou d’application. L’ancien artefact amont nonfree est exclu. La nouvelle chaîne reconstruit un moteur GPLv3, vérifie ses entrées et prépare les sources correspondantes avec les IPA non signés. Les IPA et leurs sources doivent toujours être conservés ensemble. Voir [la procédure de distribution GPL](DISTRIBUTION.md). Voir les [mentions tierces](../THIRD_PARTY_NOTICES.md) et l’[inventaire des dépendances](../DEPENDENCIES.md).
 
 ### Cible commune iPhone et iPad
 
@@ -60,11 +60,12 @@ xcodebuild -project Aperture.xcodeproj -scheme Aperture-iOS \
   -derivedDataPath .build/ios CODE_SIGNING_ALLOWED=NO build
 ```
 
-Le script MPVKit conserve désormais les quatre variantes iOS/tvOS, appareil et simulateur, avec la même archive et la même empreinte. Le minimum iOS 26 permet les boutons Liquid Glass natifs. Le profil de lecture iOS garde prudemment les limites SDR/H.264/1080p existantes ; les capacités matérielles iPhone restent à valider.
+Le moteur GPL reconstruit conserve les quatre variantes iOS/tvOS, appareil et simulateur. Le minimum iOS 26 permet les boutons Liquid Glass natifs. Le profil de lecture iOS garde prudemment les limites SDR/H.264/1080p existantes ; les capacités matérielles iPhone restent à valider.
 
 Le lecteur iOS active le Picture in Picture natif depuis sa couche vidéo mpv : bouton dédié lorsque le système le permet et démarrage automatique au passage en arrière-plan. Le mode `audio` en arrière-plan est déclaré pour ce parcours. Le lecteur reste présenté derrière la fenêtre flottante pour permettre le retour au même contenu. Sans PiP actif ou en cours de démarrage, le passage en arrière-plan met la lecture en pause ; les interruptions audio et le retrait d’une sortie audio conservent leur pause. La fermeture de la fenêtre PiP met également la lecture en pause, sauf lors du retour au lecteur. Le simulateur iPhone 16 / iOS 26.1 annonce PiP non pris en charge ; le fonctionnement du PiP a été confirmé par l’utilisateur sur iPhone physique le 12 décembre 2026. AirPlay et HDR restent à valider.
 
-La variante iOS de l’artefact actuel contient également les mentions FFmpeg nonfree/non redistribuable. Avant toute distribution, il faut reconstruire une dépendance sans configuration nonfree, inventorier les composants effectivement liés et leurs sources/licences, vérifier les obligations de redistribution et revalider la lecture sur chaque plateforme. Changer simplement la mention de licence ou le nom du framework ne résout pas ce problème.
+Les variantes iOS/iPadOS et Apple TV utilisent le même moteur reconstruit en GPLv3. Le workflow manuel prépare leurs IPA non signés et leurs sources ; aucune publication ni signature Apple n’est automatique. Les validations de compilation ne remplacent pas les essais sur appareils physiques.
+
 
 ### Icônes iPhone et iPad
 
@@ -87,7 +88,7 @@ python3 Scripts/package_ios_icons.py
 
 Le projet `Aperture.xcodeproj` contient deux cibles : `Aperture` pour tvOS et `Aperture-iOS` pour iOS/iPadOS. Les vues de télécommande restent dans `Features` et `Playback/PlayerScreen.swift`, les vues tactiles dans `Mobile`. `PlaybackModel.swift`, le moteur MPV, les modèles de catalogue, le cache et le trousseau sont partagés ; `ApertureCore` reste un package local unique lié par les deux cibles.
 
-Les identifiants de mise à jour restent `local.aperture.tv` et `local.aperture.ios`. Conserver aussi le préfixe d’application et les groupes Keychain de l’installation existante ; changer d’équipe peut empêcher l’accès à une session. Les clés des préférences ne sont pas migrées : thèmes distincts `tv.appearance` / `mobile.appearance`, lecture et masquage locaux par serveur/compte. La version commune actuelle est **0.7.1 (build 9)** sur les deux cibles. Les numéros sont déclarés dans leurs Info.plist respectifs et doivent rester synchronisés pour les livraisons communes.
+Les identifiants de mise à jour restent `local.aperture.tv` et `local.aperture.ios`. Conserver aussi le préfixe d’application et les groupes Keychain de l’installation existante ; changer d’équipe peut empêcher l’accès à une session. Les clés des préférences ne sont pas migrées : thèmes distincts `tv.appearance` / `mobile.appearance`, lecture et masquage locaux par serveur/compte. La version commune actuelle est **0.8.0 (build 10)** sur les deux cibles. Les numéros sont déclarés dans leurs Info.plist respectifs et doivent rester synchronisés pour les livraisons communes.
 
 Le zoom automatique reconnaît le ratio affiché 4:3 (tolérance 0,02), sans détecter les bandes encodées. Le choix manuel est prioritaire pour la lecture courante : pincement sur mobile, Ajuster / Remplir l’écran sur Apple TV. Le rendu conserve sa surface plein écran et les proportions de l’image.
 
