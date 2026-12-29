@@ -80,14 +80,14 @@ Aperture est en développement actif. Ce dépôt fournit le code source commun a
 
 ### Fichiers d’installation (IPA)
 
-Les fichiers d’installation des versions publiées seront disponibles dans les
+Les fichiers d’installation des versions publiées sont disponibles dans les
 [Releases GitHub](https://github.com/Potaaaaaaaaaaaato/Aperture/releases) :
 un IPA pour **iPhone et iPad**, un autre pour **Apple TV**, accompagnés de leurs
 sources correspondantes et de toutes les licences. Les IPA sont **non signés** :
 vous devez les signer avec votre propre configuration Apple avant de les installer.
 
-Aucune Release n’est encore proposée pour cette nouvelle chaîne de compilation.
-En attendant, les compilations manuelles peuvent être récupérées dans les
+La [version 0.8.0](https://github.com/Potaaaaaaaaaaaato/Aperture/releases/tag/v0.8.0) est disponible.
+Les compilations manuelles peuvent aussi être récupérées dans les
 [artefacts GitHub Actions](https://github.com/Potaaaaaaaaaaaato/Aperture/actions/workflows/gpl-ipa.yml),
 après connexion à GitHub. Les instructions et conditions de redistribution figurent
 dans le [guide des IPA et des sources](docs/DISTRIBUTION.md).
